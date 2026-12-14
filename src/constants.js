@@ -11,17 +11,18 @@ export const FIELD = {
   laneWall: 475, // right edge of the playfield, left edge of the launch lane
   right: 520,
   top: 20,
-  centerX: 247.5,
   hordeY: 925,
-  drainY: 985,
   laneX: 497,
   laneFloorY: 905,
   laneStartY: 905 - 3 - BALL_R, // resting on the lane floor
 };
 
+// Tables are stacked, each above the last, with a pipe running through the space between.
+export const TABLE_H = 960;
+export const TABLE_GAP = 200;
+
 export const FLIPPER = {
-  leftPivot: { x: 160, y: 860 },
-  rightPivot: { x: 335, y: 860 },
+  pivotY: 860,
   length: 71,
   restAngle: 0.52,
   upAngle: -0.5,
@@ -54,15 +55,17 @@ export const JUMP = {
 
 const HORDE = 0x8c1028; // the demon and the horde are the same kind, so they share a color
 
+export const FALL_SPEED = 250; // how fast you drop into the table below
+
 export const COLORS = {
   bg: 0x0a0612,
-  wallDim: 0x3a1a5c,
-  wall: 0xb06cff,
+  hudLine: 0x3a1a5c,
   flipper: 0xff3b5c,
-  bumper: 0x8a4dff,
   sling: 0x2fd6b5,
   platform: 0xf2c14e,
+  door: 0xe8f0f8,
   horde: HORDE,
   demon: HORDE,
   demonSpent: 0x4a5570,
+  lifeLost: 0x2a2138,
 };

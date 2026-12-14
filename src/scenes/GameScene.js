@@ -1,13 +1,21 @@
 import Phaser from 'phaser';
-import { VIEW_W, HUD_H, FIELD, FLIPPER, PHYS, COLORS } from '../constants.js';
+import { VIEW_W, VIEW_H, HUD_H, TABLE_H, TABLE_GAP, FIELD, PHYS, COLORS } from '../constants.js';
 import { Sim } from '../sim.js';
 import { TABLES } from '../tables.js';
+import { TableView, PLUNGER_TRAVEL } from '../tableView.js';
 import { drawCurled, drawUncurled } from '../demon.js';
+import { drawHorde } from '../horde.js';
 import { sfx, toggleMute, unlockAudio } from '../sfx.js';
+import { addBloom, FONT, onSpaceTap } from '../ui.js';
 
-const FONT = 'Georgia, serif';
+const LIVES = 3;
 const STAND = 26; // height of the standing demon's middle above its feet
-const PLUNGER_TRAVEL = 45;
+const CRAWL_X = 450; // the gap between the horde and the launch lane
+const STACK = TABLE_H + TABLE_GAP; // distance from one table to the next
+const GONE = { x: 0, y: 5000, pose: 'curled', dir: 1 };
+
+/** World position of table i: each sits above the last. */
+const offsetOf = (i) => -i * STACK;
 
 export class GameScene extends Phaser.Scene {
   constructor() {
@@ -15,59 +23,82 @@ export class GameScene extends Phaser.Scene {
   }
 
   create() {
-    this.table = TABLES[0];
-    this.sim = new Sim(this.table);
+    this.views = TABLES.map((table, i) => new TableView(this, new Sim(table), offsetOf(i)));
+    this.current = 0;
+    this.highest = 0;
     this.charge = 0;
     this.charging = false;
     this.spin = 0;
-    this.actor = null; // the uncurled demon during automatic scenes
+    this.actor = null; // the demon during automatic scenes, in the current table's coordinates
     this.trail = [];
-    this.flash = { bumper: {}, sling: {} };
-    this.ascents = 0;
-    this.falls = 0;
+    this.lives = LIVES;
+    this.isOver = false;
+    this.surge = 0; // how worked up the horde is, 0 to 1
 
-    const cam = this.cameras.main;
-    cam.setScroll(0, -HUD_H);
-    Phaser.Actions.AddEffectBloom(cam, { threshold: 0.4, blurRadius: 3, blurSteps: 4, blendAmount: 0.6 });
-
-    this.drawTable();
-    this.gfx = this.add.graphics();
+    this.cameras.main.setScroll(0, -HUD_H);
+    addBloom(this);
+    TABLES.slice(1).forEach((to, i) => this.drawPipe(TABLES[i], to, offsetOf(i)));
+    this.demonGfx = this.add.graphics();
+    this.hordeGfx = this.add.graphics();
     this.createHud();
     this.setupInput();
+    this.enter(0, (sim) => sim.arrive());
+  }
+
+  get view() {
+    return this.views[this.current];
+  }
+
+  get sim() {
+    return this.view.sim;
+  }
+
+  get table() {
+    return this.view.table;
   }
 
   // ---------------------------------------------------------------- setup
 
-  drawTable() {
-    const { walls, platform: p } = this.table;
-    const g = this.add.graphics();
-    // Thick dim stroke with a thin bright core.
-    for (const [w, c] of [[9, COLORS.wallDim], [3, COLORS.wall]]) {
-      g.lineStyle(w, c, 1);
-      for (const s of walls) if (!s.gate) g.lineBetween(s.ax, s.ay, s.bx, s.by);
-    }
-    for (const s of walls) if (s.gate) g.lineStyle(2, COLORS.wall, 0.35).lineBetween(s.ax, s.ay, s.bx, s.by);
+  /** The way up between two tables, from one's exit shaft to where the next one lets you in. */
+  pipePath(from, to) {
+    return [
+      { x: from.platform.shaftX, y: -20 },
+      { x: from.platform.shaftX, y: -55 },
+      { x: to.entry.x, y: -TABLE_GAP + 65 },
+      { x: to.entry.x, y: -TABLE_GAP + 10 },
+    ];
+  }
 
-    // The exit: a gold platform and a doorway through to the launch shaft.
-    g.fillStyle(COLORS.bg, 1).fillRect(p.bx - 6, p.by - 68, 12, 64);
-    g.lineStyle(2, COLORS.platform, 0.8).strokeRect(p.bx - 6, p.by - 68, 12, 64);
-    g.lineStyle(p.r * 2, COLORS.platform, 1).lineBetween(p.ax, p.ay, FIELD.right - 4, p.by);
+  drawPipe(from, to, offsetY) {
+    const path = this.pipePath(from, to);
+    const g = this.add.graphics({ y: offsetY });
+    for (const [w, c] of [[50, from.theme.wallDim], [44, from.theme.wall], [39, COLORS.bg]]) {
+      g.lineStyle(w, c, 1).fillStyle(c, 1);
+      for (let i = 1; i < path.length; i++) {
+        g.lineBetween(path[i - 1].x, path[i - 1].y, path[i].x, path[i].y);
+        if (i < path.length - 1) g.fillCircle(path[i].x, path[i].y, w / 2);
+      }
+    }
   }
 
   createHud() {
     const bar = this.add.graphics().setScrollFactor(0).setDepth(10);
     bar.fillStyle(0x07040d, 1).fillRect(0, 0, VIEW_W, HUD_H);
-    bar.lineStyle(2, COLORS.wallDim, 1).lineBetween(0, HUD_H - 1, VIEW_W, HUD_H - 1);
+    bar.lineStyle(2, COLORS.hudLine, 1).lineBetween(0, HUD_H - 1, VIEW_W, HUD_H - 1);
     const text = (x, y, str, size, color) => this.add.text(x, y, str, { fontFamily: FONT, fontSize: `${size}px`, color })
       .setScrollFactor(0).setDepth(11);
-    text(16, 12, this.table.name.toUpperCase(), 24, '#ff6b81');
-    this.hudStats = text(VIEW_W - 16, 14, '', 18, '#e9dcff').setOrigin(1, 0);
-    text(VIEW_W / 2, 60, 'Z  /  flippers     X  .  air-jump     SPACE launch     M mute     R reset', 14, '#b9a6d6').setOrigin(0.5);
-    this.updateStats();
+    this.hudTable = text(16, 12, '', 24, '#ffffff');
+    text(VIEW_W / 2, 62, 'Z  /  flippers     X  .  air-jump     SPACE launch     P pause     M mute', 14, '#b9a6d6').setOrigin(0.5);
+    this.hudLives = this.add.graphics().setScrollFactor(0).setDepth(11);
   }
 
-  updateStats() {
-    this.hudStats.setText(`Ascents ${this.ascents}    Falls ${this.falls}`);
+  updateHud() {
+    this.hudTable.setText(this.table.name.toUpperCase()).setColor(this.table.theme.title);
+    this.hudLives.clear();
+    for (let i = 0; i < LIVES; i++) {
+      const color = i < this.lives ? COLORS.demon : COLORS.lifeLost;
+      drawCurled(this.hudLives, VIEW_W - 28 - (LIVES - 1 - i) * 34, 29, 11, color, 0);
+    }
   }
 
   setupInput() {
@@ -75,25 +106,45 @@ export class GameScene extends Phaser.Scene {
     // addKeys also stops the browser acting on these (Space scrolls, / opens Firefox's search).
     this.keys = this.input.keyboard.addKeys({
       z: K.Z, slash: K.FORWARD_SLASH, left: K.LEFT, right: K.RIGHT,
-      jumpLeft: K.X, jumpRight: K.PERIOD, space: K.SPACE, mute: K.M, reset: K.R,
+      jumpLeft: K.X, jumpRight: K.PERIOD, space: K.SPACE, mute: K.M,
     });
     this.input.keyboard.on('keydown', unlockAudio);
-    const { jumpLeft, jumpRight, mute, reset } = this.keys;
+    const { jumpLeft, jumpRight, mute } = this.keys;
     jumpLeft.on('down', () => this.sim.jump(-1));
     jumpRight.on('down', () => this.sim.jump(1));
     mute.on('down', toggleMute);
-    reset.on('down', () => {
-      if (this.sim.active) this.sim.resetBall();
-    });
     for (const key of ['z', 'slash', 'left', 'right']) this.keys[key].on('down', sfx.flipper);
+
+    this.input.keyboard.on('keydown-P', (event) => {
+      if (event.repeat || this.isOver) return;
+      this.scene.launch('Pause');
+      this.scene.pause();
+    });
+    // Keys let go while paused would otherwise still count as held.
+    const letGo = () => this.input.keyboard.resetKeys();
+    this.events.on(Phaser.Scenes.Events.RESUME, letGo);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off(Phaser.Scenes.Events.RESUME, letGo));
+
+    if (import.meta.env.DEV) {
+      // Testing only: R restarts the ball on this table, 1 and 2 jump to a table.
+      const goTo = (i) => {
+        if (!this.sim.active) return;
+        this.enter(i, (sim) => sim.arrive());
+        this.cameras.main.setScroll(0, offsetOf(i) - HUD_H);
+      };
+      this.input.keyboard.on('keydown-R', () => goTo(this.current));
+      this.input.keyboard.on('keydown-ONE', () => goTo(0));
+      this.input.keyboard.on('keydown-TWO', () => goTo(1));
+    }
   }
 
   // ---------------------------------------------------------------- update
 
   update(_t, deltaMs) {
     const dt = Math.min(deltaMs, 50) / 1000;
+    const now = this.time.now / 1000;
     const k = this.keys;
-    const sim = this.sim;
+    const { sim } = this;
     sim.left = k.z.isDown || k.left.isDown;
     sim.right = k.slash.isDown || k.right.isDown;
 
@@ -106,130 +157,182 @@ export class GameScene extends Phaser.Scene {
       this.charge = 0;
     }
 
-    for (const e of sim.update(dt)) this.handle(e);
-    for (const group of Object.values(this.flash)) {
-      for (const i of Object.keys(group)) group[i] = Math.max(0, group[i] - dt * 5);
+    const { view } = this;
+    for (const v of this.views) {
+      const events = v.sim.update(dt);
+      if (v === view) for (const e of events) this.handle(e);
     }
-    this.render(dt);
+    for (const v of this.views) v.render(dt, now, v === this.view ? this.charge : 0);
+    this.drawDemon(dt, now);
+    this.hordeGfx.clear();
+    drawHorde(this.hordeGfx, now, { surge: this.surge, prey: this.surge > 0 ? this.actor : null });
   }
 
   handle({ type, value }) {
     sfx[type]?.(value);
-    if (type in this.flash) this.flash[type][value] = 1;
+    this.view.hit(type, value);
     if (type === 'landed') this.ascend();
-    if (type === 'drain') this.crawlOut();
-    if (type === 'escaped') this.sim.resetBall(); // should never happen; don't strand the player
+    if (type === 'drain') {
+      if (this.current === 0) this.caught();
+      else this.fall();
+    }
+    if (type === 'escaped') this.sim.arrive(); // should never happen; don't strand the player
   }
 
-  // ---------------------------------------------------------------- automatic scenes
+  // ---------------------------------------------------------------- moving between tables
 
-  /** Uncurl on the platform, walk into the shaft, curl up and fire toward the next table. */
+  /** Make table i the one in play. `place` puts the ball on it. */
+  enter(i, place) {
+    for (const { sim } of this.views) {
+      sim.active = false;
+      sim.left = sim.right = false;
+    }
+    this.current = i;
+    this.highest = Math.max(this.highest, i);
+    this.actor = null;
+    this.trail = [];
+    this.charge = 0;
+    this.charging = false;
+    place(this.sim);
+    this.updateHud();
+  }
+
+  slideCameraTo(i, duration, delay = 0) {
+    this.tweens.add({ targets: this.cameras.main, scrollY: offsetOf(i) - HUD_H, duration, delay, ease: 'Sine.easeInOut' });
+  }
+
+  /** Uncurl on the platform, walk into the shaft, curl up and fire through the pipe. */
   ascend() {
-    this.ascents += 1;
-    this.updateStats();
     const p = this.table.platform;
-    const floor = p.ay - p.r;
-    const a = this.actor = { x: this.sim.ball.x, y: floor - PHYS.ballR, pose: 'curled', dir: 1 };
+    const floor = p.y - p.r;
+    const next = this.current + 1;
+    const isTop = next >= TABLES.length;
+    const a = this.actor = { x: this.sim.ball.x, y: floor - PHYS.ballR, pose: 'curled', dir: p.dir };
+    const ride = isTop ? [{ x: p.shaftX, y: -60 }] : this.pipePath(this.table, TABLES[next]);
     this.tweens.chain({
       targets: a,
       tweens: [
         { y: floor - STAND, duration: 120, delay: 250, onStart: () => { a.pose = 'walk'; } },
-        { x: FIELD.laneX, duration: 800, delay: 150 },
+        { x: p.shaftX, duration: 800, delay: 150 },
         { y: floor - PHYS.ballR, duration: 120, onComplete: () => { a.pose = 'curled'; } },
-        { y: -140, duration: 380, delay: 250, ease: 'Quad.easeIn', onStart: () => sfx.launch(1) },
+        {
+          ...ride[0],
+          duration: 260,
+          delay: 250,
+          ease: 'Quad.easeIn',
+          onStart: () => {
+            sfx.launch(1);
+            if (!isTop) this.slideCameraTo(next, 750, 120);
+          },
+        },
+        ...ride.slice(1).map((point, i) => ({ ...point, duration: i === 1 ? 380 : 70 })),
       ],
-      onComplete: () => this.enterFromBelow(),
+      onComplete: () => {
+        if (isTop) this.finish(`YOU ESCAPED ${this.table.name.toUpperCase()}`, "Heaven's Gate isn't built yet.", '#f2c14e');
+        else this.enter(next, (sim) => sim.arrive());
+      },
     });
   }
 
-  /** Day 1 has one table, so every ascent arrives back at the bottom of this one. */
-  enterFromBelow() {
-    const cam = this.cameras.main;
-    cam.fadeOut(200, 10, 6, 18);
-    cam.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
-      cam.fadeIn(200, 10, 6, 18);
-      this.actor = { x: FIELD.laneX, y: 1000, pose: 'curled', dir: 1 };
-      this.tweens.add({ targets: this.actor, y: FIELD.laneStartY, duration: 350, ease: 'Back.easeOut', onComplete: () => this.newBall() });
+  /** Drained from a higher table: drop through the ceiling of the one below. */
+  fall() {
+    const below = this.current - 1;
+    const [left, right] = TABLES[below].hatch;
+    const x = Phaser.Math.Clamp(this.sim.ball.x, left + 15, right - 15);
+    const a = this.actor = { x: this.sim.ball.x, y: this.sim.ball.y, pose: 'curled', dir: 1 };
+    this.slideCameraTo(below, 600);
+    this.tweens.add({
+      targets: a,
+      x,
+      y: STACK + FIELD.top + 18,
+      duration: 600,
+      ease: 'Sine.easeIn',
+      onComplete: () => this.enter(below, (sim) => sim.fallIn(x)),
     });
   }
 
-  /** Climb out of the horde and into the launcher. */
-  crawlOut() {
-    this.falls += 1;
-    this.updateStats();
-    const a = this.actor = { x: this.sim.ball.x, y: 1000, pose: 'walk', dir: 1 };
+  // ---------------------------------------------------------------- the horde
+
+  /** The horde hoists the demon up on its arms, then drags it under. */
+  caught() {
+    this.lives -= 1;
+    const a = this.actor = { x: Phaser.Math.Clamp(this.sim.ball.x, 45, 420), y: FIELD.hordeY + 5, pose: 'leap', dir: 1 };
+    this.tweens.add({ targets: this, surge: 1, duration: 160, ease: 'Quad.easeOut' });
+    this.cameras.main.shake(260, 0.006);
     this.tweens.chain({
       targets: a,
       tweens: [
-        { y: 940, duration: 250, delay: 500 },
-        { x: FIELD.laneX, duration: 650 },
+        { y: FIELD.hordeY - 48, duration: 220, ease: 'Quad.easeOut' },
+        { x: a.x + 5, duration: 45, yoyo: true, repeat: 4, onComplete: () => this.updateHud() },
+        { y: 1010, duration: 320, ease: 'Quad.easeIn' },
+      ],
+      onComplete: () => {
+        this.tweens.add({ targets: this, surge: 0, duration: 300 });
+        if (this.lives > 0) this.crawlOut();
+        else this.gameOver();
+      },
+    });
+  }
+
+  /** Struggle along under the horde, climb out of the gap and get into the launcher. */
+  crawlOut() {
+    const a = this.actor = { x: this.actor.x, y: 1010, pose: 'walk', dir: 1 };
+    this.tweens.chain({
+      targets: a,
+      tweens: [
+        { x: CRAWL_X, duration: 500 },
+        { y: 930, duration: 350, ease: 'Back.easeOut' },
+        { x: FIELD.laneX, duration: 250, delay: 100 },
         { y: FIELD.laneStartY, duration: 200, onComplete: () => { a.pose = 'curled'; } },
       ],
-      onComplete: () => this.newBall(),
+      onComplete: () => this.enter(0, (sim) => sim.arrive()),
     });
   }
 
-  newBall() {
-    this.actor = null;
-    this.trail = [];
-    this.sim.resetBall();
+  gameOver() {
+    sfx.gameOver();
+    const line = this.highest === 0 ? 'You never left Hell.' : `You climbed as high as ${TABLES[this.highest].name}.`;
+    this.finish('THE HORDE KEEPS YOU', line, '#ff6b81');
   }
 
-  // ---------------------------------------------------------------- render
+  /** End of the run, won or lost. */
+  finish(title, line, color) {
+    this.isOver = true;
+    this.actor = GONE;
+    const cx = VIEW_W / 2;
+    const text = (y, str, size, c) => this.add.text(cx, y, str, { fontFamily: FONT, fontSize: `${size}px`, color: c }).setOrigin(0.5);
+    const overlay = this.add.container(0, 0, [
+      this.add.rectangle(cx, VIEW_H / 2, VIEW_W, VIEW_H, COLORS.bg, 0.82),
+      text(430, title, 36, color),
+      text(490, line, 22, '#e9dcff'),
+      text(590, 'Press Space to try again', 24, '#ffffff'),
+    ]).setScrollFactor(0, 0, true).setDepth(20).setAlpha(0);
+    this.tweens.add({
+      targets: overlay,
+      alpha: 1,
+      duration: 500,
+      onComplete: () => onSpaceTap(this, () => this.scene.restart()),
+    });
+  }
 
-  render(dt) {
-    const g = this.gfx;
-    const { bumpers, slings } = this.table;
-    const now = this.time.now / 1000;
+  // ---------------------------------------------------------------- the demon
+
+  drawDemon(dt, now) {
+    const g = this.demonGfx;
     g.clear();
-
-    bumpers.forEach((b, i) => {
-      const f = this.flash.bumper[i] || 0;
-      g.fillStyle(COLORS.bumper, 0.2 + 0.5 * f).fillCircle(b.x, b.y, b.r + 2 + 6 * f);
-      g.lineStyle(4, f > 0.5 ? 0xffffff : COLORS.bumper, 1).strokeCircle(b.x, b.y, b.r - 2);
-      g.fillStyle(COLORS.bumper, 1).fillCircle(b.x, b.y, b.r * 0.35);
-    });
-    slings.forEach((s, i) => {
-      g.lineStyle(8, (this.flash.sling[i] || 0) > 0.4 ? 0xffffff : COLORS.sling, 1).lineBetween(s.ax, s.ay, s.bx, s.by);
-    });
-
-    // Plunger.
-    const py = FIELD.laneStartY + PHYS.ballR + this.charge * PLUNGER_TRAVEL;
-    g.fillStyle(COLORS.platform, 1).fillRect(FIELD.laneX - 14, py, 28, 5);
-    g.lineStyle(3, COLORS.platform, 0.6).lineBetween(FIELD.laneX, py, FIELD.laneX, 960);
-
-    for (const f of this.sim.flippers) this.drawFlipper(g, f);
-    this.drawDemon(g, dt, now);
-    this.drawHorde(g, now);
-  }
-
-  drawFlipper(g, { pivot: a, tip: b }) {
-    const { r0, r1 } = FLIPPER;
-    const len = Math.hypot(b.x - a.x, b.y - a.y);
-    const nx = -(b.y - a.y) / len;
-    const ny = (b.x - a.x) / len;
-    g.fillStyle(COLORS.flipper, 1);
-    g.fillPoints([
-      { x: a.x + nx * r0, y: a.y + ny * r0 },
-      { x: b.x + nx * r1, y: b.y + ny * r1 },
-      { x: b.x - nx * r1, y: b.y - ny * r1 },
-      { x: a.x - nx * r0, y: a.y - ny * r0 },
-    ], true);
-    g.fillCircle(a.x, a.y, r0).fillCircle(b.x, b.y, r1);
-  }
-
-  drawDemon(g, dt, now) {
+    g.y = this.view.offsetY;
     if (this.actor) {
       const { x, y, pose, dir } = this.actor;
-      if (pose === 'walk') drawUncurled(g, x, y, COLORS.demon, dir, 'walk', now * 16);
-      else drawCurled(g, x, y, PHYS.ballR, COLORS.demon, 0);
+      if (pose === 'curled') drawCurled(g, x, y, PHYS.ballR, COLORS.demon, 0);
+      else drawUncurled(g, x, y, COLORS.demon, dir, pose, now * 16);
       return;
     }
-    if (!this.sim.active) return;
-    const b = this.sim.ball;
+    const { sim } = this;
+    if (!sim.active) return;
+    const b = sim.ball;
     const y = this.charging ? b.y + this.charge * PLUNGER_TRAVEL : b.y;
-    // Bright means the jump is ready; grey means it's spent until a flipper or bumper is hit.
-    const color = b.canJump || this.sim.inLane ? COLORS.demon : COLORS.demonSpent;
+    // Crimson means the jump is ready; grey means it's spent until a flipper or bumper is hit.
+    const color = b.canJump || sim.inLane ? COLORS.demon : COLORS.demonSpent;
 
     this.trail.push({ x: b.x, y });
     if (this.trail.length > 10) this.trail.shift();
@@ -238,25 +341,5 @@ export class GameScene extends Phaser.Scene {
     this.spin += (b.vx / PHYS.ballR) * dt * 0.5;
     if (b.uncurl > 0) drawUncurled(g, b.x, y, COLORS.demon, b.jumpDir, 'leap');
     else drawCurled(g, b.x, y, PHYS.ballR, color, this.spin);
-  }
-
-  /** Placeholder horde: a seething mass of horns and eyes. */
-  drawHorde(g, now) {
-    const y0 = FIELD.hordeY;
-    g.fillStyle(COLORS.horde, 1);
-    for (let i = 0; i < 12; i++) {
-      const x = 160 + i * 16;
-      const y = y0 + 14 + Math.sin(now * 3 + i * 1.9) * 7;
-      g.fillTriangle(x - 8, y + 2, x - 2, y, x - 8, y - 13);
-      g.fillTriangle(x + 8, y + 2, x + 2, y, x + 8, y - 13);
-      g.fillCircle(x, y + 8, 11);
-    }
-    g.fillRect(150, y0 + 24, 195, 40);
-    g.fillStyle(0xffc93c, 1);
-    for (let i = 0; i < 12; i += 2) {
-      const x = 160 + i * 16;
-      const y = y0 + 21 + Math.sin(now * 3 + i * 1.9) * 7;
-      g.fillCircle(x - 3, y, 1.6).fillCircle(x + 3, y, 1.6);
-    }
   }
 }

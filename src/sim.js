@@ -1,5 +1,5 @@
 // The pinball simulation. No Phaser in here, so tools/playtest.js can run it at full speed.
-import { FIELD, FLIPPER, JUMP, PHYS } from './constants.js';
+import { FALL_SPEED, FIELD, FLIPPER, JUMP, PHYS } from './constants.js';
 import { collideCapsule, collideCircle } from './physics.js';
 
 const AIRBORNE = 0.05; // seconds since touching a flipper before a jump counts as "in the air"
@@ -13,22 +13,32 @@ export class Sim {
     this.acc = 0;
     this.active = true; // false while a scripted scene moves the demon
     this.flippers = [
-      { side: 1, pivot: FLIPPER.leftPivot },
-      { side: -1, pivot: FLIPPER.rightPivot },
+      { side: 1, pivot: table.pivots[0] },
+      { side: -1, pivot: table.pivots[1] },
     ].map((f) => ({ ...f, angle: FLIPPER.restAngle, tvx: 0, tvy: 0, tip: tipOf(f, FLIPPER.restAngle) }));
-    this.resetBall();
+    this.door = table.door ? { angle: table.door.closed, spin: 0, isOpen: false, timer: 0 } : null;
+    this.arrive();
   }
 
-  resetBall() {
-    this.ball = {
-      x: FIELD.laneX, y: FIELD.laneStartY, vx: 0, vy: 0, r: PHYS.ballR,
-      canJump: false, sinceFlipper: 1, uncurl: 0, still: 0,
-    };
+  /** Start at the table's usual entrance: the launcher, or popping up out of a drain. */
+  arrive() {
+    if (this.table.lane) this.spawn({ x: FIELD.laneX, y: FIELD.laneStartY });
+    else this.spawn({ ...this.table.entry, canJump: true });
+  }
+
+  /** Drop in through the ceiling. No jump until a flipper or bumper gives you one. */
+  fallIn(x) {
+    const [a, b] = this.table.hatch;
+    this.spawn({ x: Math.max(a + 15, Math.min(b - 15, x)), y: FIELD.top + 18, vy: FALL_SPEED });
+  }
+
+  spawn({ x, y, vx = 0, vy = 0, canJump = false }) {
+    this.ball = { x, y, vx, vy, r: PHYS.ballR, canJump, sinceFlipper: 1, uncurl: 0, still: 0 };
     this.active = true;
   }
 
   get inLane() {
-    return this.ball.x > FIELD.laneWall;
+    return Boolean(this.table.lane) && this.ball.x > FIELD.laneWall && this.ball.y > 300;
   }
 
   get readyToLaunch() {
@@ -83,6 +93,7 @@ export class Sim {
       f.tvy = (tip.y - f.tip.y) / h;
       f.tip = tip;
     }
+    if (this.door) this.stepDoor(h);
     if (!this.active) return;
 
     const b = this.ball;
@@ -100,21 +111,57 @@ export class Sim {
       b.vy *= PHYS.maxSpeed / speed;
     }
     this.unstick(b, speed, h);
-    if (b.y > FIELD.drainY || b.y < -60 || b.x < -50 || b.x > 600) {
+    const { drainY } = this.table;
+    if (b.y > drainY || b.y < -60 || b.x < -50 || b.x > 600) {
       this.active = false;
-      this.emit(b.y > FIELD.drainY ? 'drain' : 'escaped');
+      this.emit(b.y > drainY ? 'drain' : 'escaped');
     }
+  }
+
+  /** The door stays shut until the ball hits it, then shuts itself after a while. */
+  stepDoor(h) {
+    const d = this.door;
+    const t = this.table.door;
+    if (d.isOpen) {
+      d.timer -= h;
+      if (d.timer <= 0) this.setDoor(false);
+    }
+    const before = d.angle;
+    const target = d.isOpen ? t.open : t.closed;
+    const turn = t.speed * h;
+    d.angle += Math.max(-turn, Math.min(turn, target - d.angle));
+    d.spin = (d.angle - before) / h;
+  }
+
+  setDoor(isOpen) {
+    this.door.isOpen = isOpen;
+    this.door.timer = isOpen ? this.table.door.openFor : 0;
+    this.emit('door', isOpen);
+  }
+
+  get doorTip() {
+    const t = this.table.door;
+    return { x: t.x + Math.cos(this.door.angle) * t.len, y: t.y + Math.sin(this.door.angle) * t.len };
   }
 
   collide(b) {
     const { walls, slings, bumpers, platform: p } = this.table;
 
     // Touching the platform from above is a landing.
-    if (collideCapsule(b, p.ax, p.ay, p.bx, p.by, p.r, p.r, 0.3) > 0 && b.y < p.ay - p.r && b.x > p.ax) {
+    if (collideCapsule(b, p.ax, p.y, p.bx, p.y, p.r, p.r, 0.3) > 0 && b.y < p.y - p.r && (b.x - p.openX) * p.dir > 0) {
       this.active = false;
       b.vx = b.vy = 0;
       this.emit('landed');
       return;
+    }
+
+    if (this.door) {
+      const t = this.table.door;
+      const tip = this.doorTip;
+      const { spin } = this.door;
+      const hit = collideCapsule(b, t.x, t.y, tip.x, tip.y, t.r, t.r, 0.3,
+        (u) => ({ x: -(tip.y - t.y) * spin * u, y: (tip.x - t.x) * spin * u }));
+      if (hit > 0 && !this.door.isOpen) this.setDoor(true);
     }
 
     for (const w of walls) {
@@ -161,7 +208,7 @@ export class Sim {
     if (b.still < 2) return;
     b.still = 0;
     b.vy = -500;
-    b.vx = b.x < FIELD.centerX ? 200 : -200;
+    b.vx = b.x < this.table.centerX ? 200 : -200;
     this.emit('unstick');
   }
 }

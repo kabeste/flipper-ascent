@@ -1,0 +1,23 @@
+import Phaser from 'phaser';
+import { VIEW_W, VIEW_H, COLORS } from '../constants.js';
+import { FONT } from '../ui.js';
+
+/** Sits on top of the frozen game until P is pressed again. */
+export class PauseScene extends Phaser.Scene {
+  constructor() {
+    super('Pause');
+  }
+
+  create() {
+    const cx = VIEW_W / 2;
+    const text = (y, str, size, color) => this.add.text(cx, y, str, { fontFamily: FONT, fontSize: `${size}px`, color }).setOrigin(0.5);
+    this.add.rectangle(cx, VIEW_H / 2, VIEW_W, VIEW_H, COLORS.bg, 0.75);
+    text(480, 'PAUSED', 44, '#f2c14e');
+    text(540, 'Press P to continue', 22, '#e9dcff');
+    this.input.keyboard.on('keydown-P', (event) => {
+      if (event.repeat) return; // still held from pausing
+      this.scene.resume('Game');
+      this.scene.stop();
+    });
+  }
+}

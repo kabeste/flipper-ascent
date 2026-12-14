@@ -1,0 +1,50 @@
+import Phaser from 'phaser';
+import { VIEW_W, VIEW_H, COLORS } from '../constants.js';
+import { drawUncurled } from '../demon.js';
+import { drawHorde } from '../horde.js';
+import { unlockAudio } from '../sfx.js';
+import { addBloom, CONTROLS, FONT, onSpaceTap } from '../ui.js';
+
+export class TitleScene extends Phaser.Scene {
+  constructor() {
+    super('Title');
+  }
+
+  create() {
+    addBloom(this);
+    const cx = VIEW_W / 2;
+    const text = (x, y, str, size, color) => this.add.text(x, y, str, { fontFamily: FONT, fontSize: `${size}px`, color, align: 'center' }).setOrigin(0.5);
+
+    // Halo behind the demon.
+    const halo = this.add.graphics();
+    halo.fillStyle(COLORS.wallDim, 0.5).fillCircle(cx, 420, 96);
+    halo.lineStyle(4, COLORS.platform, 0.9).strokeCircle(cx, 420, 96);
+    halo.lineStyle(1, COLORS.platform, 0.6).strokeCircle(cx, 420, 108);
+
+    text(cx, 170, 'FLIPPER', 68, '#ff6b81');
+    text(cx, 240, 'ASCENT', 68, '#f2c14e');
+    text(cx, 575, 'Climb out of Hell.\nThree falls into the horde and you are theirs.', 20, '#e9dcff').setLineSpacing(8);
+    CONTROLS.forEach(([name, keys], i) => {
+      text(cx - 12, 670 + i * 32, name, 20, '#b9a6d6').setOrigin(1, 0.5);
+      text(cx + 12, 670 + i * 32, keys, 20, '#ffffff').setOrigin(0, 0.5);
+    });
+    const start = text(cx, 845, 'Press Space', 28, '#ffffff');
+    this.tweens.add({ targets: start, alpha: 0.35, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+
+    this.gfx = this.add.graphics();
+    this.input.keyboard.on('keydown', unlockAudio);
+    onSpaceTap(this, () => this.scene.start('Game'));
+  }
+
+  update() {
+    const now = this.time.now / 1000;
+    const g = this.gfx;
+    g.clear();
+    g.save();
+    g.translateCanvas(VIEW_W / 2, 420);
+    g.scaleCanvas(3, 3);
+    drawUncurled(g, 0, Math.sin(now * 1.6) * 1.5, COLORS.demon, 1, 'walk', now * 3);
+    g.restore();
+    drawHorde(g, now, { y: VIEW_H - 85, x0: 0, spacing: 20, count: 28 });
+  }
+}

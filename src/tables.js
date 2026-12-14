@@ -1,81 +1,144 @@
-// Table layouts. Each is plain data, so a new table is a new upper half on the shared lower half.
+// Table layouts. Each is plain data: walls, slingshots, bumpers, the exit and how you arrive.
 import { FIELD as F, FLIPPER, PHYS } from './constants.js';
 import { arcSegments } from './physics.js';
 
 const INLANE_ANGLE = (32 * Math.PI) / 180;
-const mirror = (x) => F.left + F.laneWall - x;
+const PIVOT_GAP = 175; // between the two flipper pivots
+const OUTLANE = 42; // width of a side drain
+const LIP = 24; // raised edge that stops balls rolling straight onto a platform
+const CORNER = 200; // radius of the rounded top corners
 
-/** Flipper guides, slingshots and launch lane: the same on every table. */
-function lowerHalf() {
+/** Flippers, the guides above them and slingshots, between `left` and `right`. */
+function lowerHalf({ left, right, outlanes = false, chute = true }) {
   const walls = [];
   const slings = [];
   const wall = (ax, ay, bx, by, extra = {}) => walls.push({ ax, ay, bx, by, r: 3, ...extra });
+  const mirror = (x) => left + right - x;
+  const centerX = (left + right) / 2;
+  const pivot = { x: centerX - PIVOT_GAP / 2, y: FLIPPER.pivotY };
+  const inner = outlanes ? left + OUTLANE : left;
 
   // The guides end tangent to the flipper pivots so the ball rolls straight onto them.
-  const P = FLIPPER.leftPivot;
   const lift = FLIPPER.r0 - 3;
-  const endX = P.x + Math.sin(INLANE_ANGLE) * lift;
-  const endY = P.y - Math.cos(INLANE_ANGLE) * lift;
+  const endX = pivot.x + Math.sin(INLANE_ANGLE) * lift;
+  const endY = pivot.y - Math.cos(INLANE_ANGLE) * lift;
   const guideY = (x) => endY - (endX - x) * Math.tan(INLANE_ANGLE);
-  wall(F.left, guideY(F.left), endX, endY);
-  wall(F.laneWall, guideY(F.left), mirror(endX), endY);
-
-  // Chute under the flippers, so a ball knocked sideways down there can't leave the table.
-  wall(P.x - 14, P.y, P.x - 14, 1000);
-  wall(mirror(P.x - 14), P.y, mirror(P.x - 14), 1000);
-
   const clearance = (2 * PHYS.ballR + 16) / Math.cos(INLANE_ANGLE);
-  const bot = [68, guideY(68) - clearance];
-  const tip = [128, guideY(128) - clearance];
-  const top = [68, bot[1] - 110];
+  const back = inner + (outlanes ? 2 * PHYS.ballR + 16 : 48);
+  const tip = pivot.x - 32;
+
   for (const m of [(x) => x, mirror]) {
-    const [ax, bx, tx] = [m(top[0]), m(bot[0]), m(tip[0])];
-    wall(ax, top[1], bx, bot[1]);
-    wall(bx, bot[1], tx, tip[1]);
-    const len = Math.hypot(tx - ax, tip[1] - top[1]);
-    let nx = (tip[1] - top[1]) / len;
-    let ny = -(tx - ax) / len;
-    if ((F.centerX - ax) * nx < 0) { nx = -nx; ny = -ny; }
-    slings.push({ ax, ay: top[1], bx: tx, by: tip[1], nx, ny });
+    wall(m(inner), guideY(inner), m(endX), endY);
+    // Chute under the flippers, so a ball knocked sideways down there can't leave the table.
+    if (chute) wall(m(pivot.x - 14), pivot.y, m(pivot.x - 14), 1000);
+
+    const botY = guideY(back) - clearance;
+    const tipY = guideY(tip) - clearance;
+    const topY = botY - 110;
+    if (outlanes) wall(m(inner), topY, m(inner), 1000); // side drain divider, as tall as the slingshot
+    wall(m(back), topY, m(back), botY);
+    wall(m(back), botY, m(tip), tipY);
+    const dx = m(tip) - m(back);
+    const len = Math.hypot(dx, tipY - topY);
+    let nx = (tipY - topY) / len;
+    let ny = -dx / len;
+    if ((centerX - m(back)) * nx < 0) { nx = -nx; ny = -ny; }
+    slings.push({ ax: m(back), ay: topY, bx: m(tip), by: tipY, nx, ny });
   }
+  return { walls, slings, wall, centerX, pivots: [pivot, { x: mirror(pivot.x), y: pivot.y }] };
+}
+
+/** Launch from the lane on the right, bank around, and leave through the platform on the right. */
+function hell() {
+  const { wall, ...base } = lowerHalf({ left: F.left, right: F.laneWall, chute: false });
 
   // Launch lane. The angled cap throws the ball left into the playfield, and the one-way
   // gate stops it coming back.
   wall(F.right, 300, F.right, 960);
-  wall(F.laneWall, 375, F.laneWall, 960);
+  wall(F.laneWall, 375, F.laneWall, F.laneFloorY);
   wall(F.laneWall, F.laneFloorY, F.right, F.laneFloorY);
+  wall(F.laneWall, F.laneFloorY, F.laneWall, 1000, { hidden: true }); // only the crawling demon gets through
   wall(F.right, 345, F.laneWall, 300);
-  wall(F.laneWall, 300, F.laneWall, 375, { oneWay: true, gate: true, nx: -1, ny: 0 });
-  return { walls, slings };
-}
+  wall(F.laneWall, 300, F.laneWall, 375, { oneWay: true, nx: -1, ny: 0 });
 
-const LIP = 24; // raised edge that stops balls rolling straight onto the platform
-
-function hell() {
-  const { walls, slings } = lowerHalf();
-  const wall = (ax, ay, bx, by) => walls.push({ ax, ay, bx, by, r: 3 });
-
-  // Outer shell: left wall, rounded top-left corner, ceiling, and the shaft to the next table.
-  const R = 200;
-  wall(F.left, F.top + R, F.left, 763); // meets the flipper guide
-  for (const s of arcSegments(F.left + R, F.top + R, R, Math.PI, Math.PI * 1.5, 24)) wall(...s);
-  wall(F.left + R, F.top, F.laneWall, F.top);
+  // Outer shell. Part of the ceiling only blocks from below, so a demon falling out of
+  // Purgatory drops through it.
+  const hatch = [225, 365];
+  wall(F.left, F.top + CORNER, F.left, 1000);
+  for (const s of arcSegments(F.left + CORNER, F.top + CORNER, CORNER, Math.PI, Math.PI * 1.5, 24)) wall(...s);
+  wall(F.left + CORNER, F.top, hatch[0], F.top);
+  wall(hatch[0], F.top, hatch[1], F.top, { oneWay: true, nx: 0, ny: 1 });
+  wall(hatch[1], F.top, F.laneWall, F.top);
   wall(F.laneWall, -20, F.laneWall, 250);
   wall(F.right, -20, F.right, 300);
 
-  // The platform alcove: a sloped roof above and a sloped underside below, so the only way
-  // in is sideways through the opening on its left.
-  const platform = { ax: 392, ay: 250, bx: F.laneWall, by: 250, r: 4 };
-  wall(F.laneWall, 104, 388, 154);
-  wall(F.laneWall, 300, 392, 258);
-  wall(392, 250, 392, 250 - LIP);
+  // The exit alcove: a sloped roof above and a sloped underside below, so the only way in is
+  // sideways through the opening.
+  const open = 392;
+  wall(F.laneWall, 104, open - 4, 154);
+  wall(F.laneWall, 300, open, 258);
+  wall(open, 250, open, 250 - LIP);
 
-  const bumpers = [
-    { x: 120, y: 300, r: 25 },
-    { x: 235, y: 390, r: 25 },
-    { x: 330, y: 290, r: 25 },
-  ];
-  return { name: 'Hell', walls, slings, bumpers, platform };
+  return {
+    ...base,
+    name: 'Hell',
+    theme: { wall: 0xb06cff, wallDim: 0x3a1a5c, bumper: 0x8a4dff, title: '#ff6b81' },
+    bumpers: [
+      { x: 120, y: 300, r: 25 },
+      { x: 235, y: 390, r: 25 },
+      { x: 330, y: 290, r: 25 },
+    ],
+    platform: { ax: open, bx: F.laneWall, y: 250, r: 4, openX: open, dir: 1, doorX: F.laneWall, shaftX: F.laneX },
+    lane: true,
+    hatch,
+    drainY: F.hordeY + 25,
+  };
 }
 
-export const TABLES = [hell()];
+/** Pop up out of the left drain, and leave through a door on the left that you have to knock open. */
+function purgatory() {
+  const { wall, ...base } = lowerHalf({ left: F.left, right: F.right, outlanes: true });
+  const shaft = 65; // right edge of the exit shaft on the left
+
+  wall(F.left, -20, F.left, 1000);
+  wall(F.right, F.top + CORNER, F.right, 1000);
+  for (const s of arcSegments(F.right - CORNER, F.top + CORNER, CORNER, -Math.PI / 2, 0, 24)) wall(...s);
+  wall(shaft, F.top, F.right - CORNER, F.top);
+  wall(shaft, -20, shaft, 250);
+
+  // Underside of the exit. It also throws the arriving demon right, into the playfield.
+  const open = 148;
+  wall(F.left, 345, shaft, 300);
+  wall(shaft, 300, open, 258);
+  wall(shaft, 104, open + 4, 154);
+  wall(open, 250, open, 250 - LIP);
+
+  // A ledge on the right wall spoils the wall bank that works in Hell.
+  wall(F.right, 380, 455, 430);
+  wall(455, 430, F.right, 480);
+
+  // Small ledges above the side drains turn away balls hugging the walls. They only
+  // block from above, so the arriving demon passes up through the left one.
+  const [dx, dy, y] = [14, 17, 588];
+  const len = Math.hypot(dx, dy);
+  wall(F.left, y, F.left + dx, y + dy, { oneWay: true, nx: dy / len, ny: -dx / len });
+  wall(F.right, y, F.right - dx, y + dy, { oneWay: true, nx: -dy / len, ny: -dx / len });
+
+  return {
+    ...base,
+    name: 'Purgatory',
+    theme: { wall: 0x9fb8d0, wallDim: 0x2a3a50, bumper: 0x5f9fc8, title: '#b9d2e8' },
+    bumpers: [
+      { x: 270, y: 440, r: 25 },
+      { x: 385, y: 200, r: 25 },
+    ],
+    platform: { ax: shaft, bx: open, y: 250, r: 4, openX: open, dir: -1, doorX: shaft, shaftX: 42 },
+    // Hinged at the edge of the roof. Angles are in radians: straight down is closed, and
+    // open tucks it up inside, against the underside of the roof.
+    door: { x: open + 4, y: 154, len: 70, r: 4, closed: Math.PI / 2, open: Math.PI + 0.4, speed: 9, openFor: 60 },
+    entry: { x: 41, y: 930, vy: -1500 },
+    drainY: 975,
+  };
+}
+
+export const TABLES = [hell(), purgatory()];

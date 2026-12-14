@@ -1,5 +1,5 @@
 // Plays thousands of balls with simulated players and reports how hard each table is.
-// Usage: npm run playtest [-- balls]
+// Usage: npm run playtest [-- balls [table name]]
 import { Sim } from '../src/sim.js';
 import { TABLES } from '../src/tables.js';
 import { FLIPPER } from '../src/constants.js';
@@ -17,6 +17,7 @@ const rand = () => {
 function playBall(table, { jumps }) {
   const sim = new Sim(table);
   const b = sim.ball;
+  if (!table.lane) b.vy *= 0.97 + 0.06 * rand();
   const r = { flips: 0, jumps: 0, unstick: 0, time: 0, end: 'timeout' };
   const hold = { left: 0, right: 0 };
   const aim = { left: rand(), right: rand() };
@@ -38,13 +39,16 @@ function playBall(table, { jumps }) {
     }
     if (jumps && b.canJump) {
       const p = table.platform;
-      const nearExit = b.x > p.ax - 130 && b.x < p.ax && b.y > p.ay - 105 && b.y < p.ay + 10 && b.vy > -300;
+      const away = (p.openX - b.x) * p.dir;
+      const nearExit = away > 0 && away < 130 && b.y > p.y - 105 && b.y < p.y + 10 && b.vy > -300;
       const draining = b.y > 895 && b.vy > 0;
-      if (nearExit && rand() < 0.25 && sim.jump(1)) r.jumps++;
+      if (nearExit && rand() < 0.25 && sim.jump(p.dir)) r.jumps++;
       else if (draining && rand() < 0.15 && sim.jump(rand() < 0.5 ? -1 : 1)) r.jumps++;
     }
     for (const e of sim.update(DT)) {
       if (e.type === 'unstick') r.unstick++;
+      if (e.type === 'door' && e.value) r.opened = 1;
+      if (e.type === 'drain') r.side = b.x < table.pivots[0].x - 20 ? 'left' : b.x > table.pivots[1].x + 20 ? 'right' : 'middle';
       if (['landed', 'drain', 'escaped'].includes(e.type)) r.end = e.type;
     }
     r.time += DT;
@@ -54,7 +58,8 @@ function playBall(table, { jumps }) {
 }
 
 const pct = (n) => `${((100 * n) / BALLS).toFixed(1)}%`;
-for (const table of TABLES) {
+const only = process.argv[3]; // optional table name
+for (const table of TABLES.filter((t) => !only || t.name === only)) {
   console.log(`\n${table.name} (${BALLS} balls each)`);
   for (const jumps of [false, true]) {
     const rs = Array.from({ length: BALLS }, () => playBall(table, { jumps }));
@@ -63,6 +68,8 @@ for (const table of TABLES) {
     console.log(jumps ? ' with air-jumps' : ' flippers only');
     console.log(`   reached platform ${pct(count((r) => r.end === 'landed'))}, before any flip ${pct(count((r) => r.end === 'landed' && !r.flips))}`);
     console.log(`   drained ${pct(count((r) => r.end === 'drain'))}, before any flip ${pct(count((r) => r.end === 'drain' && !r.flips))}`);
+    if (table.door) console.log(`   knocked the door open ${pct(count((r) => r.opened))}`);
+    if (!table.lane) console.log(`   drained left ${pct(count((r) => r.side === 'left'))}, middle ${pct(count((r) => r.side === 'middle'))}, right ${pct(count((r) => r.side === 'right'))}`);
     console.log(`   per ball: ${mean('time')}s, ${mean('flips')} flips, ${mean('jumps')} jumps`);
     console.log(`   problems: ${count((r) => r.end === 'escaped')} escaped, ${count((r) => r.end === 'timeout')} timed out, ${count((r) => r.unstick)} got stuck`);
   }

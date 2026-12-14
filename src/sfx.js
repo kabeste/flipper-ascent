@@ -46,6 +46,8 @@ export const sfx = {
   jump: () => tone(260, 0.16, { type: 'triangle', vol: 0.45, slide: 420 }),
   launch: (p) => tone(120 + p * 200, 0.25, { type: 'sawtooth', vol: 0.25, slide: 600 }),
   step: () => tone(110, 0.04, { type: 'triangle', vol: 0.3 }),
+  door: (isOpen) => tone(isOpen ? 180 : 260, 0.18, { type: 'triangle', vol: 0.3, slide: isOpen ? 120 : -140 }),
   drain: () => tone(220, 0.7, { type: 'sawtooth', vol: 0.25, slide: -180 }),
+  gameOver: () => [220, 185, 147, 98].forEach((f, i) => tone(f, 0.5, { type: 'sawtooth', vol: 0.22, delay: i * 0.22 })),
   landed: () => [220, 262, 330, 440].forEach((f, i) => tone(f, 0.25, { type: 'triangle', vol: 0.35, delay: i * 0.09 })),
 };

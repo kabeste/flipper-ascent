@@ -8,8 +8,13 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "playtest": "node tools/playtest.js"
+    "playtest": "node tools/playtest.js",
+    "package": "vite build && python tools/package.py"
   },
-  "dependencies": { "phaser": "^4.2.1" },
-  "devDependencies": { "vite": "^6.4.6" }
+  "dependencies": {
+    "phaser": "^4.2.1"
+  },
+  "devDependencies": {
+    "vite": "^6.4.6"
+  }
 }

@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
+import { TitleScene } from './scenes/TitleScene.js';
 import { GameScene } from './scenes/GameScene.js';
+import { PauseScene } from './scenes/PauseScene.js';
 import { VIEW_W, VIEW_H, COLORS } from './constants.js';
 
 const game = new Phaser.Game({
@@ -10,7 +12,7 @@ const game = new Phaser.Game({
   backgroundColor: COLORS.bg,
   antialias: true,
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-  scene: [GameScene],
+  scene: [TitleScene, GameScene, PauseScene],
 });
 
 // Handy for debugging in the console; left out of release builds.

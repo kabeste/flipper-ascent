@@ -1,0 +1,15 @@
+{
+  "name": "flipper-ascent",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A demon pinballs its way out of Hell",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "playtest": "node tools/playtest.js"
+  },
+  "dependencies": { "phaser": "^4.2.1" },
+  "devDependencies": { "vite": "^6.4.6" }
+}

@@ -3,6 +3,8 @@ export const VIEW_W = 540;
 export const VIEW_H = 1040;
 export const HUD_H = 80;
 
+const BALL_R = 13;
+
 // Geometry shared by every table (table space; the camera offsets it by HUD_H).
 export const FIELD = {
   left: 20,
@@ -14,13 +16,13 @@ export const FIELD = {
   drainY: 985,
   laneX: 497,
   laneFloorY: 905,
-  laneStartY: 892,
+  laneStartY: 905 - 3 - BALL_R, // resting on the lane floor
 };
 
 export const FLIPPER = {
   leftPivot: { x: 160, y: 860 },
   rightPivot: { x: 335, y: 860 },
-  length: 71, // leaves a gap of two ball widths between the tips
+  length: 71,
   restAngle: 0.52,
   upAngle: -0.5,
   upSpeed: 22, // rad/s
@@ -34,7 +36,7 @@ export const PHYS = {
   step: 1 / 600, // seconds; small enough that fast balls can't pass through a flipper
   gravity: 1050,
   maxSpeed: 2200,
-  ballR: 10,
+  ballR: BALL_R,
   wallBounce: 0.45,
   bumperKick: 480,
   slingKick: 600,
@@ -50,6 +52,8 @@ export const JUMP = {
   uncurl: 0.4, // seconds the demon stays uncurled (looks only)
 };
 
+const HORDE = 0x8c1028; // the demon and the horde are the same kind, so they share a color
+
 export const COLORS = {
   bg: 0x0a0612,
   wallDim: 0x3a1a5c,
@@ -58,7 +62,7 @@ export const COLORS = {
   bumper: 0x8a4dff,
   sling: 0x2fd6b5,
   platform: 0xf2c14e,
-  horde: 0x8c1028,
-  demon: 0x2fd6b5,
+  horde: HORDE,
+  demon: HORDE,
   demonSpent: 0x4a5570,
 };

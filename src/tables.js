@@ -1,5 +1,5 @@
 // Table layouts. Each is plain data, so a new table is a new upper half on the shared lower half.
-import { FIELD as F, FLIPPER } from './constants.js';
+import { FIELD as F, FLIPPER, PHYS } from './constants.js';
 import { arcSegments } from './physics.js';
 
 const INLANE_ANGLE = (32 * Math.PI) / 180;
@@ -24,7 +24,7 @@ function lowerHalf() {
   wall(P.x - 14, P.y, P.x - 14, 1000);
   wall(mirror(P.x - 14), P.y, mirror(P.x - 14), 1000);
 
-  const clearance = 36 / Math.cos(INLANE_ANGLE);
+  const clearance = (2 * PHYS.ballR + 16) / Math.cos(INLANE_ANGLE);
   const bot = [68, guideY(68) - clearance];
   const tip = [128, guideY(128) - clearance];
   const top = [68, bot[1] - 110];
@@ -66,7 +66,7 @@ function hell() {
   // The platform alcove: a sloped roof above and a sloped underside below, so the only way
   // in is sideways through the opening on its left.
   const platform = { ax: 392, ay: 250, bx: F.laneWall, by: 250, r: 4 };
-  wall(F.laneWall, 110, 388, 160);
+  wall(F.laneWall, 104, 388, 154);
   wall(F.laneWall, 300, 392, 258);
   wall(392, 250, 392, 250 - LIP);
 

@@ -6,7 +6,7 @@ import { drawCurled, drawUncurled } from '../demon.js';
 import { sfx, toggleMute, unlockAudio } from '../sfx.js';
 
 const FONT = 'Georgia, serif';
-const STAND = 20; // height of the standing demon's middle above its feet
+const STAND = 26; // height of the standing demon's middle above its feet
 const PLUNGER_TRAVEL = 45;
 
 export class GameScene extends Phaser.Scene {
@@ -49,8 +49,8 @@ export class GameScene extends Phaser.Scene {
     for (const s of walls) if (s.gate) g.lineStyle(2, COLORS.wall, 0.35).lineBetween(s.ax, s.ay, s.bx, s.by);
 
     // The exit: a gold platform and a doorway through to the launch shaft.
-    g.fillStyle(COLORS.bg, 1).fillRect(p.bx - 6, p.by - 52, 12, 48);
-    g.lineStyle(2, COLORS.platform, 0.8).strokeRect(p.bx - 6, p.by - 52, 12, 48);
+    g.fillStyle(COLORS.bg, 1).fillRect(p.bx - 6, p.by - 68, 12, 64);
+    g.lineStyle(2, COLORS.platform, 0.8).strokeRect(p.bx - 6, p.by - 68, 12, 64);
     g.lineStyle(p.r * 2, COLORS.platform, 1).lineBetween(p.ax, p.ay, FIELD.right - 4, p.by);
   }
 

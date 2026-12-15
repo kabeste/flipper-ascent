@@ -6,7 +6,8 @@ import { TableView, PLUNGER_TRAVEL } from '../tableView.js';
 import { drawAngel, drawCurled, drawUncurled } from '../demon.js';
 import { drawHorde } from '../horde.js';
 import { sfx, toggleMute, unlockAudio } from '../sfx.js';
-import { addBloom, FONT, onSpaceTap } from '../ui.js';
+import { addBloom, addKeysButton, FONT, onSpaceTap } from '../ui.js';
+import { Controls } from '../controls.js';
 
 const LIVES = 3;
 const STAND = 26; // height of the standing demon's middle above its feet
@@ -90,7 +91,7 @@ export class GameScene extends Phaser.Scene {
     const text = (x, y, str, size, color) => this.add.text(x, y, str, { fontFamily: FONT, fontSize: `${size}px`, color })
       .setScrollFactor(0).setDepth(11);
     this.hudTable = text(16, 12, '', 24, '#ffffff');
-    text(VIEW_W / 2, 62, 'Z  /  flippers     X  .  air-jump     SPACE launch     P pause     M mute', 14, '#b9a6d6').setOrigin(0.5);
+    addKeysButton(this, VIEW_W / 2, 40, { fixed: true });
     this.hudLives = this.add.graphics().setScrollFactor(0).setDepth(11);
   }
 
@@ -106,24 +107,31 @@ export class GameScene extends Phaser.Scene {
   setupInput() {
     const K = Phaser.Input.Keyboard.KeyCodes;
     // addKeys also stops the browser acting on these (Space scrolls, / opens Firefox's search).
-    this.keys = this.input.keyboard.addKeys({
-      z: K.Z, slash: K.FORWARD_SLASH, left: K.LEFT, right: K.RIGHT,
-      jumpLeft: K.X, jumpRight: K.PERIOD, space: K.SPACE, mute: K.M,
-    });
+    this.keys = this.input.keyboard.addKeys({ space: K.SPACE, mute: K.M });
     this.input.keyboard.on('keydown', unlockAudio);
-    const { jumpLeft, jumpRight, mute } = this.keys;
-    jumpLeft.on('down', () => this.sim.jump(-1));
-    jumpRight.on('down', () => this.sim.jump(1));
-    mute.on('down', toggleMute);
-    for (const key of ['z', 'slash', 'left', 'right']) this.keys[key].on('down', sfx.flipper);
+    this.keys.mute.on('down', toggleMute);
+
+    // Flippers and jumps go by key position, so they work on any keyboard layout.
+    this.controls = new Controls({
+      onPress: (action) => {
+        unlockAudio();
+        if (!this.scene.isActive()) return; // paused
+        if (action === 'jumpLeft') this.sim.jump(-1);
+        else if (action === 'jumpRight') this.sim.jump(1);
+        else sfx.flipper();
+      },
+      onLostFocus: () => this.pause(),
+    });
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.controls.destroy());
 
     this.input.keyboard.on('keydown-P', (event) => {
-      if (event.repeat || this.isOver) return;
-      this.scene.launch('Pause');
-      this.scene.pause();
+      if (!event.repeat) this.pause();
     });
     // Keys let go while paused would otherwise still count as held.
-    const letGo = () => this.input.keyboard.resetKeys();
+    const letGo = () => {
+      this.input.keyboard.resetKeys();
+      this.controls.releaseAll();
+    };
     this.events.on(Phaser.Scenes.Events.RESUME, letGo);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off(Phaser.Scenes.Events.RESUME, letGo));
 
@@ -141,6 +149,12 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
+  pause() {
+    if (this.isOver || !this.scene.isActive()) return;
+    this.scene.launch('Pause');
+    this.scene.pause();
+  }
+
   // ---------------------------------------------------------------- update
 
   update(_t, deltaMs) {
@@ -148,8 +162,8 @@ export class GameScene extends Phaser.Scene {
     const now = this.time.now / 1000;
     const k = this.keys;
     const { sim } = this;
-    sim.left = k.z.isDown || k.left.isDown;
-    sim.right = k.slash.isDown || k.right.isDown;
+    sim.left = this.controls.isDown('left');
+    sim.right = this.controls.isDown('right');
 
     if (k.space.isDown && sim.readyToLaunch) {
       this.charging = true;

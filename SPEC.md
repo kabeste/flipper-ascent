@@ -34,11 +34,11 @@ Climb 7 stacked tables: **Hell → 2 generated → Purgatory → 2 generated →
 | Launch | Space (hold and release) |
 | Pause / mute | P / M |
 
-Block browser defaults: Space scrolls the page, `/` opens Firefox quick search.
+Keys go by position on the keyboard, not the character they type, so the controls work on any layout. Block browser defaults: Space scrolls the page, `/` opens Firefox quick search. Losing keyboard focus releases every key and pauses.
 
 ## On screen
 - One whole table fills a portrait playfield. The camera is fixed and slides up or down between tables.
-- Slim HUD: lives and current table.
+- Slim HUD: lives, current table, and a keyboard icon. No written controls anywhere: the icon (also on the title screen) opens a drawn keyboard with the game's keys marked by icons, and pauses the game underneath.
 - **Look:** occult and mysterious, never cartoonish. Acid purple, crimson and teal on near-black; heavy ink lines, gothic arches, halos, VHS grain.
 - **Readability rule:** backdrops stay dim, anything you can hit is bright. Never lose the ball.
 - **Art:** recolored public-domain Doré *Divine Comedy* engravings or generated art for backdrops; table parts are glowing shapes drawn in code. The demon, horde and angel are drawn in code for now; pixel-art animations may replace them later.

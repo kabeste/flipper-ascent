@@ -3,7 +3,7 @@ import { VIEW_W, VIEW_H, COLORS } from '../constants.js';
 import { drawUncurled } from '../demon.js';
 import { drawHorde } from '../horde.js';
 import { unlockAudio } from '../sfx.js';
-import { addBloom, CONTROLS, FONT, onSpaceTap } from '../ui.js';
+import { addBloom, addKeysButton, FONT, onSpaceTap } from '../ui.js';
 
 export class TitleScene extends Phaser.Scene {
   constructor() {
@@ -24,10 +24,7 @@ export class TitleScene extends Phaser.Scene {
     text(cx, 170, 'FLIPPER', 68, '#ff6b81');
     text(cx, 240, 'ASCENT', 68, '#f2c14e');
     text(cx, 575, 'Climb out of Hell.\nThree falls into the horde and you are theirs.', 20, '#e9dcff').setLineSpacing(8);
-    CONTROLS.forEach(([name, keys], i) => {
-      text(cx - 12, 670 + i * 32, name, 20, '#b9a6d6').setOrigin(1, 0.5);
-      text(cx + 12, 670 + i * 32, keys, 20, '#ffffff').setOrigin(0, 0.5);
-    });
+    addKeysButton(this, cx, 715, { scale: 1.6 }); // the controls, drawn on a keyboard
     const start = text(cx, 845, 'Press Space', 28, '#ffffff');
     this.tweens.add({ targets: start, alpha: 0.35, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
 

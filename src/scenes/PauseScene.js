@@ -14,6 +14,7 @@ export class PauseScene extends Phaser.Scene {
     this.add.rectangle(cx, VIEW_H / 2, VIEW_W, VIEW_H, COLORS.bg, 0.75);
     text(480, 'PAUSED', 44, '#f2c14e');
     text(540, 'Press P to continue', 22, '#e9dcff');
+    text(580, 'Keys not working? Click the game first.', 16, '#b9a6d6');
     this.input.keyboard.on('keydown-P', (event) => {
       if (event.repeat) return; // still held from pausing
       this.scene.resume('Game');

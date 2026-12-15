@@ -3,13 +3,14 @@ import { COLORS, FIELD, FLIPPER, PHYS } from './constants.js';
 
 export const PLUNGER_TRAVEL = 45;
 const DOOR_WARNING = 5; // seconds of blinking before the door shuts
+const GLOW = 0xfff1c4; // the light inside Heaven's Gate
 
 export class TableView {
   constructor(scene, sim, offsetY) {
     this.sim = sim;
     this.table = sim.table;
     this.offsetY = offsetY; // where this table sits in the stack
-    this.flash = { bumper: {}, sling: {} };
+    this.flash = { bumper: {}, sling: {}, target: {} };
     this.drawFixed(scene.add.graphics({ y: offsetY }));
     this.gfx = scene.add.graphics({ y: offsetY });
   }
@@ -19,11 +20,18 @@ export class TableView {
     // Thick dim stroke with a thin bright core.
     for (const [w, c] of [[9, theme.wallDim], [3, theme.wall]]) {
       g.lineStyle(w, c, 1);
-      for (const s of walls) if (!s.oneWay && !s.hidden) g.lineBetween(s.ax, s.ay, s.bx, s.by);
+      for (const s of walls) if ((!s.oneWay || s.solid) && !s.hidden) g.lineBetween(s.ax, s.ay, s.bx, s.by);
     }
     g.lineStyle(3, theme.wall, 0.4);
-    for (const s of walls) if (s.oneWay) g.lineBetween(s.ax, s.ay, s.bx, s.by);
+    for (const s of walls) if (s.oneWay && !s.solid) g.lineBetween(s.ax, s.ay, s.bx, s.by);
 
+    if (!p.dir) {
+      // A gate in the middle of the table: light pouring down onto a gold floor.
+      const top = Math.min(...this.table.targets.map((t) => t.ay));
+      for (let i = 0; i < 6; i++) g.fillStyle(GLOW, 0.05).fillRect(p.ax + i * 6, top, p.bx - p.ax - i * 12, p.y - top);
+      g.lineStyle(p.r * 2, COLORS.platform, 1).lineBetween(p.ax, p.y, p.bx, p.y);
+      return;
+    }
     // The exit: a gold platform and a doorway through to the shaft.
     g.fillStyle(COLORS.bg, 1).fillRect(p.doorX - 6, p.y - 68, 12, 64);
     g.lineStyle(2, COLORS.platform, 0.8).strokeRect(p.doorX - 6, p.y - 68, 12, 64);
@@ -58,7 +66,27 @@ export class TableView {
       g.lineStyle(3, COLORS.platform, 0.6).lineBetween(FIELD.laneX, y, FIELD.laneX, 960);
     }
     if (this.table.door) this.drawDoor(g, now);
+    if (this.table.targets) this.drawTargets(g, now);
     for (const f of this.sim.flippers) drawFlipper(g, f);
+  }
+
+  /** Standing targets are solid; dropped ones are a faint outline that blinks before popping up. */
+  drawTargets(g, now) {
+    const { targets, theme } = this.table;
+    this.sim.targets.forEach(({ up, timer }, i) => {
+      const t = targets[i];
+      // Pulled in a little at each end, so neighbouring targets read as separate pieces.
+      const len = Math.hypot(t.bx - t.ax, t.by - t.ay);
+      const [ux, uy] = [((t.bx - t.ax) / len) * 4, ((t.by - t.ay) / len) * 4];
+      const ends = [t.ax + ux, t.ay + uy, t.bx - ux, t.by - uy];
+      if (up) {
+        const f = this.flash.target[i] || 0;
+        g.lineStyle(10, f > 0.3 ? 0xffffff : theme.target, 1).lineBetween(...ends);
+        return;
+      }
+      const blink = timer < DOOR_WARNING && Math.sin(now * 20) > 0;
+      g.lineStyle(2, theme.target, blink ? 0.8 : 0.2).lineBetween(...ends);
+    });
   }
 
   drawDoor(g, now) {

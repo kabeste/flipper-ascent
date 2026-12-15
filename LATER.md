@@ -3,7 +3,9 @@
 Cut from the 5-day jam. Don't build these this week. Any stretch goal in [SPEC.md](SPEC.md) that doesn't make it moves here.
 
 ## World
-- More levels, or more than 3 tables
+- An endless climb of generated tables, scored by height
+- Difficulty settings, using harder or easier seed bands
+- Doors, ledges and other parts in generated tables, not just bumpers and drop targets
 - Tall tables with a scrolling camera
 - Story scenes and dialogue
 - Boss fights
@@ -26,6 +28,9 @@ Cut from the 5-day jam. Don't build these this week. Any stretch goal in [SPEC.m
 - Mobile and touch
 - Gamepad
 - Key remapping
+
+## Art
+- Pixel-art animations for the demon (ball, jump, walk), the horde and the angel
 
 ## Audio
 - Original soundtrack

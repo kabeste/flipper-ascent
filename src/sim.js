@@ -1,8 +1,9 @@
 // The pinball simulation. No Phaser in here, so tools/playtest.js can run it at full speed.
 import { FALL_SPEED, FIELD, FLIPPER, JUMP, PHYS } from './constants.js';
-import { collideCapsule, collideCircle } from './physics.js';
+import { closestPointOnSegment, collideCapsule, collideCircle } from './physics.js';
 
 const AIRBORNE = 0.05; // seconds since touching a flipper before a jump counts as "in the air"
+const BALL_SAVE = 6; // seconds after arriving in which a drain sends you back up once, unless you've touched a flipper
 
 export class Sim {
   constructor(table) {
@@ -17,13 +18,14 @@ export class Sim {
       { side: -1, pivot: table.pivots[1] },
     ].map((f) => ({ ...f, angle: FLIPPER.restAngle, tvx: 0, tvy: 0, tip: tipOf(f, FLIPPER.restAngle) }));
     this.door = table.door ? { angle: table.door.closed, spin: 0, isOpen: false, timer: 0 } : null;
+    this.targets = (table.targets || []).map(() => ({ up: true, timer: 0 }));
     this.arrive();
   }
 
   /** Start at the table's usual entrance: the launcher, or popping up out of a drain. */
-  arrive() {
+  arrive({ save = true } = {}) {
     if (this.table.lane) this.spawn({ x: FIELD.laneX, y: FIELD.laneStartY });
-    else this.spawn({ ...this.table.entry, canJump: true });
+    else this.spawn({ ...this.table.entry, canJump: true, save: save ? BALL_SAVE : 0 });
   }
 
   /** Drop in through the ceiling. No jump until a flipper or bumper gives you one. */
@@ -32,8 +34,9 @@ export class Sim {
     this.spawn({ x: Math.max(a + 15, Math.min(b - 15, x)), y: FIELD.top + 18, vy: FALL_SPEED });
   }
 
-  spawn({ x, y, vx = 0, vy = 0, canJump = false }) {
+  spawn({ x, y, vx = 0, vy = 0, canJump = false, save = 0 }) {
     this.ball = { x, y, vx, vy, r: PHYS.ballR, canJump, sinceFlipper: 1, uncurl: 0, still: 0 };
+    this.save = save;
     this.active = true;
   }
 
@@ -94,10 +97,12 @@ export class Sim {
       f.tip = tip;
     }
     if (this.door) this.stepDoor(h);
+    this.stepTargets(h);
     if (!this.active) return;
 
     const b = this.ball;
     b.sinceFlipper += h;
+    this.save = Math.max(0, this.save - h);
     b.uncurl = Math.max(0, b.uncurl - h);
     b.vy += PHYS.gravity * h;
     b.x += b.vx * h;
@@ -112,6 +117,11 @@ export class Sim {
     }
     this.unstick(b, speed, h);
     const { drainY } = this.table;
+    if (b.y > drainY && this.save > 0) {
+      this.arrive({ save: false });
+      this.emit('saved');
+      return;
+    }
     if (b.y > drainY || b.y < -60 || b.x < -50 || b.x > 600) {
       this.active = false;
       this.emit(b.y > drainY ? 'drain' : 'escaped');
@@ -133,6 +143,22 @@ export class Sim {
     d.spin = (d.angle - before) / h;
   }
 
+  /** Dropped targets pop back up after a while, once the ball is out of the way. */
+  stepTargets(h) {
+    this.targets.forEach((t, i) => {
+      if (t.up) return;
+      t.timer -= h;
+      const w = this.table.targets[i];
+      const b = this.ball;
+      const c = closestPointOnSegment(b.x, b.y, w.ax, w.ay, w.bx, w.by);
+      const inTheWay = this.active && Math.hypot(b.x - c.x, b.y - c.y) < b.r + w.r + 6;
+      if (t.timer <= 0 && !inTheWay) {
+        t.up = true;
+        this.emit('targetUp', i);
+      }
+    });
+  }
+
   setDoor(isOpen) {
     this.door.isOpen = isOpen;
     this.door.timer = isOpen ? this.table.door.openFor : 0;
@@ -147,8 +173,9 @@ export class Sim {
   collide(b) {
     const { walls, slings, bumpers, platform: p } = this.table;
 
-    // Touching the platform from above is a landing.
-    if (collideCapsule(b, p.ax, p.y, p.bx, p.y, p.r, p.r, 0.3) > 0 && b.y < p.y - p.r && (b.x - p.openX) * p.dir > 0) {
+    // Touching the platform from above is a landing. A platform with dir 0 is open on both sides.
+    const onPlatform = p.dir ? (b.x - p.openX) * p.dir > 0 : b.x > p.ax && b.x < p.bx;
+    if (collideCapsule(b, p.ax, p.y, p.bx, p.y, p.r, p.r, 0.3) > 0 && b.y < p.y - p.r && onPlatform) {
       this.active = false;
       b.vx = b.vy = 0;
       this.emit('landed');
@@ -163,6 +190,19 @@ export class Sim {
         (u) => ({ x: -(tip.y - t.y) * spin * u, y: (tip.x - t.x) * spin * u }));
       if (hit > 0 && !this.door.isOpen) this.setDoor(true);
     }
+
+    // Drop targets stand in vertical columns. Uncurled, the demon is taller than the ball,
+    // so it reaches further up and down a column than the ball does.
+    const reach = b.uncurl > 0 ? this.table.jumpReach ?? 0 : 0; // jumpReach is for vertical targets only
+    this.targets.forEach((t, i) => {
+      if (!t.up) return;
+      const w = this.table.targets[i];
+      if (collideCapsule(b, w.ax, w.ay - reach, w.bx, w.by + reach, w.r, w.r, 0.5) > 40) {
+        t.up = false;
+        t.timer = this.table.targetReset;
+        this.emit('target', i);
+      }
+    });
 
     for (const w of walls) {
       if (w.oneWay) {
@@ -190,6 +230,7 @@ export class Sim {
       if (hit > 0) {
         b.canJump = true;
         b.sinceFlipper = 0;
+        this.save = 0;
       }
     }
 

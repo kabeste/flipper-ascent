@@ -46,3 +46,20 @@ export function drawUncurled(g, x, y, color, dir, pose, phase = 0) {
   g.fillCircle(...p(3, -13), 1.8 * SCALE);
   g.fillCircle(...p(8, -13), 1.8 * SCALE);
 }
+
+const ANGEL = 0x9fdcff; // light blue, once redeemed
+const WING = 0xe8f6ff;
+const HALO = 0xffd86b;
+
+/** Standing with wings and a halo. `now` (seconds) flaps the wings. */
+export function drawAngel(g, x, y, dir, now) {
+  const flap = Math.sin(now * 9) * 6;
+  const p = (px, py) => [x + px * SCALE, y + py * SCALE];
+  g.fillStyle(WING, 0.9);
+  for (const s of [-1, 1]) {
+    g.fillTriangle(...p(s * 3, -6), ...p(s * 26, -20 - flap), ...p(s * 22, 0 - flap / 2));
+    g.fillTriangle(...p(s * 3, -2), ...p(s * 22, 0 - flap / 2), ...p(s * 12, 8));
+  }
+  drawUncurled(g, x, y, ANGEL, dir, 'stand', 0);
+  g.lineStyle(2.5, HALO, 1).strokeEllipse(...p(3 * dir, -31), 20 * SCALE, 6 * SCALE);
+}

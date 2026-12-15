@@ -5,11 +5,31 @@ import { arcSegments } from './physics.js';
 const INLANE_ANGLE = (32 * Math.PI) / 180;
 const PIVOT_GAP = 175; // between the two flipper pivots
 const OUTLANE = 42; // width of a side drain
-const LIP = 24; // raised edge that stops balls rolling straight onto a platform
-const CORNER = 200; // radius of the rounded top corners
+export const LIP = 24; // raised edge that stops balls rolling straight onto a platform
+export const CORNER = 200; // radius of the rounded top corners
+
+/** Popping up out of the left or right side drain, on the side the last table's exit was. */
+export function entryFrom(side) {
+  return { x: side === 'left' ? F.left + OUTLANE / 2 : F.right - OUTLANE / 2, y: 930, vy: -1500, side };
+}
+
+/** Which side a table's exit is on, so the next table lets you in on the same side. */
+export const exitSide = (table) => (table.platform.shaftX < table.centerX ? 'left' : 'right');
+
+/** A ledge on the right wall that spoils the wall bank. When the demon arrives up the right
+ * drain it only blocks from above, so it can pass up through it. */
+function rightLedge(wall, entry) {
+  if (entry.side === 'right') {
+    const len = Math.hypot(65, 50);
+    wall(F.right, 380, 455, 430, { oneWay: true, nx: -50 / len, ny: -65 / len, solid: true });
+  } else {
+    wall(F.right, 380, 455, 430);
+    wall(455, 430, F.right, 480);
+  }
+}
 
 /** Flippers, the guides above them and slingshots, between `left` and `right`. */
-function lowerHalf({ left, right, outlanes = false, chute = true }) {
+export function lowerHalf({ left, right, outlanes = false, chute = true }) {
   const walls = [];
   const slings = [];
   const wall = (ax, ay, bx, by, extra = {}) => walls.push({ ax, ay, bx, by, r: 3, ...extra });
@@ -96,14 +116,18 @@ function hell() {
 }
 
 /** Pop up out of the left drain, and leave through a door on the left that you have to knock open. */
-function purgatory() {
+function purgatory(entry) {
   const { wall, ...base } = lowerHalf({ left: F.left, right: F.right, outlanes: true });
   const shaft = 65; // right edge of the exit shaft on the left
 
   wall(F.left, -20, F.left, 1000);
   wall(F.right, F.top + CORNER, F.right, 1000);
   for (const s of arcSegments(F.right - CORNER, F.top + CORNER, CORNER, -Math.PI / 2, 0, 24)) wall(...s);
-  wall(shaft, F.top, F.right - CORNER, F.top);
+  // Part of the ceiling only blocks from below, so a demon falling out of Heaven's Gate drops through.
+  const hatch = [190, 300];
+  wall(shaft, F.top, hatch[0], F.top);
+  wall(hatch[0], F.top, hatch[1], F.top, { oneWay: true, nx: 0, ny: 1 });
+  wall(hatch[1], F.top, F.right - CORNER, F.top);
   wall(shaft, -20, shaft, 250);
 
   // Underside of the exit. It also throws the arriving demon right, into the playfield.
@@ -113,16 +137,9 @@ function purgatory() {
   wall(shaft, 104, open + 4, 154);
   wall(open, 250, open, 250 - LIP);
 
-  // A ledge on the right wall spoils the wall bank that works in Hell.
-  wall(F.right, 380, 455, 430);
-  wall(455, 430, F.right, 480);
+  rightLedge(wall, entry); // spoils the wall bank that works in Hell
 
-  // Small ledges above the side drains turn away balls hugging the walls. They only
-  // block from above, so the arriving demon passes up through the left one.
-  const [dx, dy, y] = [14, 17, 588];
-  const len = Math.hypot(dx, dy);
-  wall(F.left, y, F.left + dx, y + dy, { oneWay: true, nx: dy / len, ny: -dx / len });
-  wall(F.right, y, F.right - dx, y + dy, { oneWay: true, nx: -dy / len, ny: -dx / len });
+  drainLedges(wall);
 
   return {
     ...base,
@@ -136,9 +153,59 @@ function purgatory() {
     // Hinged at the edge of the roof. Angles are in radians: straight down is closed, and
     // open tucks it up inside, against the underside of the roof.
     door: { x: open + 4, y: 154, len: 70, r: 4, closed: Math.PI / 2, open: Math.PI + 0.4, speed: 9, openFor: 60 },
-    entry: { x: 41, y: 930, vy: -1500 },
+    entry,
+    hatch,
     drainY: 975,
   };
 }
 
-export const TABLES = [hell(), purgatory()];
+/** Pop up out of the left drain. The gate is in the middle, walled in by drop targets. */
+function heavensGate(entry) {
+  const { wall, ...base } = lowerHalf({ left: F.left, right: F.right, outlanes: true });
+  wall(F.left, F.top + CORNER, F.left, 1000);
+  wall(F.right, F.top + CORNER, F.right, 1000);
+  for (const s of arcSegments(F.left + CORNER, F.top + CORNER, CORNER, Math.PI, Math.PI * 1.5, 24)) wall(...s);
+  for (const s of arcSegments(F.right - CORNER, F.top + CORNER, CORNER, -Math.PI / 2, 0, 24)) wall(...s);
+  wall(F.left + CORNER, F.top, F.right - CORNER, F.top);
+  drainLedges(wall);
+  rightLedge(wall, entry); // so a ball coming round the top doesn't run straight down the right wall
+
+  // The gate: a peaked roof, a floor with a pointed underside, and a column of two drop
+  // targets on each side. One down lets the ball through; a jump needs both.
+  const [l, r, cx] = [215, 325, 270];
+  const [top, floor] = [138, 250];
+  const mid = (top + floor) / 2;
+  wall(l, top, cx, 108);
+  wall(cx, 108, r, top);
+  wall(l, floor, cx, 290);
+  wall(cx, 290, r, floor);
+  const column = (x) => [{ ax: x, ay: top, bx: x, by: mid, r: 3 }, { ax: x, ay: mid, bx: x, by: floor, r: 3 }];
+
+  return {
+    ...base,
+    name: "Heaven's Gate",
+    theme: { wall: 0xf3e2b0, wallDim: 0x4a3c20, bumper: 0xf2c96e, title: '#fff1c4', target: 0xe8f6ff },
+    bumpers: [
+      { x: 95, y: 330, r: 25 },
+      { x: 445, y: 330, r: 25 },
+      { x: 270, y: 470, r: 25 },
+    ],
+    targets: [...column(l), ...column(r)],
+    targetReset: 30, // seconds before a dropped target pops back up
+    jumpReach: 30, // how much further up and down the uncurled demon reaches than the ball
+    platform: { ax: l, bx: r, y: floor, r: 4, openX: cx, dir: 0, shaftX: cx },
+    entry,
+    drainY: 975,
+  };
+}
+
+/** Small ledges above the side drains turn away balls hugging the walls. They only block
+ * from above, so a demon arriving up the left drain passes through. */
+export function drainLedges(wall) {
+  const [dx, dy, y] = [14, 17, 588];
+  const len = Math.hypot(dx, dy);
+  wall(F.left, y, F.left + dx, y + dy, { oneWay: true, nx: dy / len, ny: -dx / len });
+  wall(F.right, y, F.right - dx, y + dy, { oneWay: true, nx: -dy / len, ny: -dx / len });
+}
+
+export { hell, purgatory, heavensGate };

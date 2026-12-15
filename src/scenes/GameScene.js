@@ -1,9 +1,9 @@
 import Phaser from 'phaser';
 import { VIEW_W, VIEW_H, HUD_H, TABLE_H, TABLE_GAP, FIELD, PHYS, COLORS } from '../constants.js';
 import { Sim } from '../sim.js';
-import { TABLES } from '../tables.js';
+import { buildRun } from '../run.js';
 import { TableView, PLUNGER_TRAVEL } from '../tableView.js';
-import { drawCurled, drawUncurled } from '../demon.js';
+import { drawAngel, drawCurled, drawUncurled } from '../demon.js';
 import { drawHorde } from '../horde.js';
 import { sfx, toggleMute, unlockAudio } from '../sfx.js';
 import { addBloom, FONT, onSpaceTap } from '../ui.js';
@@ -23,7 +23,9 @@ export class GameScene extends Phaser.Scene {
   }
 
   create() {
-    this.views = TABLES.map((table, i) => new TableView(this, new Sim(table), offsetOf(i)));
+    // A new climb every time: the generated tables change from run to run.
+    this.tables = buildRun();
+    this.views = this.tables.map((table, i) => new TableView(this, new Sim(table), offsetOf(i)));
     this.current = 0;
     this.highest = 0;
     this.charge = 0;
@@ -37,7 +39,7 @@ export class GameScene extends Phaser.Scene {
 
     this.cameras.main.setScroll(0, -HUD_H);
     addBloom(this);
-    TABLES.slice(1).forEach((to, i) => this.drawPipe(TABLES[i], to, offsetOf(i)));
+    this.tables.slice(1).forEach((to, i) => this.drawPipe(this.tables[i], to, offsetOf(i)));
     this.demonGfx = this.add.graphics();
     this.hordeGfx = this.add.graphics();
     this.createHud();
@@ -126,15 +128,16 @@ export class GameScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off(Phaser.Scenes.Events.RESUME, letGo));
 
     if (import.meta.env.DEV) {
-      // Testing only: R restarts the ball on this table, 1 and 2 jump to a table.
+      // Testing only: R restarts the ball on this table, 1 to 7 jump to a table.
       const goTo = (i) => {
         if (!this.sim.active) return;
         this.enter(i, (sim) => sim.arrive());
         this.cameras.main.setScroll(0, offsetOf(i) - HUD_H);
       };
       this.input.keyboard.on('keydown-R', () => goTo(this.current));
-      this.input.keyboard.on('keydown-ONE', () => goTo(0));
-      this.input.keyboard.on('keydown-TWO', () => goTo(1));
+      ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN'].forEach((key, i) => {
+        this.input.keyboard.on(`keydown-${key}`, () => goTo(Math.min(i, this.tables.length - 1)));
+      });
     }
   }
 
@@ -172,6 +175,7 @@ export class GameScene extends Phaser.Scene {
     sfx[type]?.(value);
     this.view.hit(type, value);
     if (type === 'landed') this.ascend();
+    if (type === 'saved') this.trail = []; // popped back up the entry drain
     if (type === 'drain') {
       if (this.current === 0) this.caught();
       else this.fall();
@@ -206,9 +210,12 @@ export class GameScene extends Phaser.Scene {
     const p = this.table.platform;
     const floor = p.y - p.r;
     const next = this.current + 1;
-    const isTop = next >= TABLES.length;
+    if (next >= this.tables.length) {
+      this.redeem();
+      return;
+    }
     const a = this.actor = { x: this.sim.ball.x, y: floor - PHYS.ballR, pose: 'curled', dir: p.dir };
-    const ride = isTop ? [{ x: p.shaftX, y: -60 }] : this.pipePath(this.table, TABLES[next]);
+    const ride = this.pipePath(this.table, this.tables[next]);
     this.tweens.chain({
       targets: a,
       tweens: [
@@ -222,22 +229,36 @@ export class GameScene extends Phaser.Scene {
           ease: 'Quad.easeIn',
           onStart: () => {
             sfx.launch(1);
-            if (!isTop) this.slideCameraTo(next, 750, 120);
+            this.slideCameraTo(next, 750, 120);
           },
         },
         ...ride.slice(1).map((point, i) => ({ ...point, duration: i === 1 ? 380 : 70 })),
       ],
-      onComplete: () => {
-        if (isTop) this.finish(`YOU ESCAPED ${this.table.name.toUpperCase()}`, "Heaven's Gate isn't built yet.", '#f2c14e');
-        else this.enter(next, (sim) => sim.arrive());
-      },
+      onComplete: () => this.enter(next, (sim) => sim.arrive()),
+    });
+  }
+
+  /** Through the gate: stand up, burst into light, and float off the top as an angel. */
+  redeem() {
+    const p = this.table.platform;
+    const floor = p.y - p.r;
+    const a = this.actor = { x: this.sim.ball.x, y: floor - PHYS.ballR, pose: 'curled', dir: 1, glow: 0 };
+    this.tweens.chain({
+      targets: a,
+      tweens: [
+        { x: (p.ax + p.bx) / 2, y: floor - STAND, duration: 300, delay: 250, onStart: () => { a.pose = 'stand'; } },
+        { glow: 1, duration: 500, ease: 'Quad.easeIn', onStart: () => sfx.ascend() },
+        { glow: 0, duration: 700, onStart: () => { a.pose = 'angel'; } },
+        { y: -HUD_H - 80, duration: 2600, ease: 'Sine.easeIn' },
+      ],
+      onComplete: () => this.finish('YOU REACHED HEAVEN', 'The horde will have to wait.', '#bfe8ff', 'play again'),
     });
   }
 
   /** Drained from a higher table: drop through the ceiling of the one below. */
   fall() {
     const below = this.current - 1;
-    const [left, right] = TABLES[below].hatch;
+    const [left, right] = this.tables[below].hatch;
     const x = Phaser.Math.Clamp(this.sim.ball.x, left + 15, right - 15);
     const a = this.actor = { x: this.sim.ball.x, y: this.sim.ball.y, pose: 'curled', dir: 1 };
     this.slideCameraTo(below, 600);
@@ -291,12 +312,12 @@ export class GameScene extends Phaser.Scene {
 
   gameOver() {
     sfx.gameOver();
-    const line = this.highest === 0 ? 'You never left Hell.' : `You climbed as high as ${TABLES[this.highest].name}.`;
+    const line = this.highest === 0 ? 'You never left Hell.' : `You climbed as high as ${this.tables[this.highest].name}.`;
     this.finish('THE HORDE KEEPS YOU', line, '#ff6b81');
   }
 
   /** End of the run, won or lost. */
-  finish(title, line, color) {
+  finish(title, line, color, again = 'try again') {
     this.isOver = true;
     this.actor = GONE;
     const cx = VIEW_W / 2;
@@ -305,7 +326,7 @@ export class GameScene extends Phaser.Scene {
       this.add.rectangle(cx, VIEW_H / 2, VIEW_W, VIEW_H, COLORS.bg, 0.82),
       text(430, title, 36, color),
       text(490, line, 22, '#e9dcff'),
-      text(590, 'Press Space to try again', 24, '#ffffff'),
+      text(590, `Press Space to ${again}`, 24, '#ffffff'),
     ]).setScrollFactor(0, 0, true).setDepth(20).setAlpha(0);
     this.tweens.add({
       targets: overlay,
@@ -322,9 +343,11 @@ export class GameScene extends Phaser.Scene {
     g.clear();
     g.y = this.view.offsetY;
     if (this.actor) {
-      const { x, y, pose, dir } = this.actor;
+      const { x, y, pose, dir, glow } = this.actor;
       if (pose === 'curled') drawCurled(g, x, y, PHYS.ballR, COLORS.demon, 0);
-      else drawUncurled(g, x, y, COLORS.demon, dir, pose, now * 16);
+      else if (pose === 'angel') drawAngel(g, x, y, dir, now);
+      else drawUncurled(g, x, y, COLORS.demon, dir, pose, pose === 'stand' ? 0 : now * 16);
+      if (glow) g.fillStyle(0xffffff, glow * 0.9).fillCircle(x, y - 6, 14 + glow * 40);
       return;
     }
     const { sim } = this;

@@ -1,0 +1,8 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Brazier test sprite</title><style>
+  body { margin: 0; padding: 32px; background: #1c151d; color: #b9a6d6; font: 14px Georgia, serif; display: flex; gap: 48px; align-items: end; }
+  .sprite { background: url(brazier.png) 0 0 / 128px 32px; width: 32px; height: 32px; image-rendering: pixelated; animation: play 0.48s steps(4) infinite; transform-origin: 0 0; }
+  @keyframes play { to { background-position: -128px 0; } }
+  figure { margin: 0; text-align: center; } figcaption { margin-top: 10px; }
+</style></head><body>
+  <figure><div style="width:32px;height:32px"><div class="sprite" style="transform: scale(1)"></div></div><figcaption>1x</figcaption></figure><figure><div style="width:64px;height:64px"><div class="sprite" style="transform: scale(2)"></div></div><figcaption>2x</figcaption></figure><figure><div style="width:128px;height:128px"><div class="sprite" style="transform: scale(4)"></div></div><figcaption>4x</figcaption></figure><figure><div style="width:256px;height:256px"><div class="sprite" style="transform: scale(8)"></div></div><figcaption>8x</figcaption></figure>
+</body></html>

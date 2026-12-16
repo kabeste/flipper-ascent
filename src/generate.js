@@ -102,7 +102,7 @@ const TIERS = [
 /** A playable generated table: the seed's layout, entered from `entry`, dressed for its tier. */
 export function generatedTable(seed, tier, entry) {
   const t = TIERS[tier];
-  return { ...generateLayout(seed), name: t.names[seed % t.names.length], theme: t.theme, entry };
+  return { ...generateLayout(seed), name: t.names[seed % t.names.length], theme: t.theme, art: tier ? 'upper' : 'lower', entry };
 }
 
 /** Clear space between two capsules (circles are capsules with both ends together). */

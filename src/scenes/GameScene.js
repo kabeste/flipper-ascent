@@ -4,7 +4,8 @@ import { Sim } from '../sim.js';
 import { buildRun } from '../run.js';
 import { TableView, PLUNGER_TRAVEL, drawCrystal } from '../tableView.js';
 import { drawAngel, drawCurled, drawUncurled } from '../demon.js';
-import { drawHorde } from '../horde.js';
+import { drawHorde, hordeSprites } from '../horde.js';
+import { addSprite, artFor, faceLeft } from '../art.js';
 import { sfx, toggleMute, unlockAudio } from '../sfx.js';
 import { addBloom, addKeysButton, FONT, onSpaceTap } from '../ui.js';
 import { Controls } from '../controls.js';
@@ -49,7 +50,15 @@ export class GameScene extends Phaser.Scene {
     addBloom(this);
     this.tables.slice(1).forEach((to, i) => this.drawPipe(this.tables[i], to, offsetOf(i)));
     this.demonGfx = this.add.graphics();
+    // Demon sprites where the art list has them, one per pose, shown one at a time.
+    this.demonSprites = {};
+    for (const pose of ['ball', 'leap', 'walk', 'stand']) {
+      const key = artFor(`demon-${pose}`);
+      if (key) this.demonSprites[pose] = addSprite(this, key).setVisible(false);
+    }
+    if (artFor('angel')) this.demonSprites.angel = addSprite(this, 'angel').setVisible(false);
     this.hordeGfx = this.add.graphics();
+    this.hordeSprites = hordeSprites(this);
     this.createHud();
     this.setupInput();
     this.enter(0, (sim) => sim.arrive());
@@ -226,7 +235,7 @@ export class GameScene extends Phaser.Scene {
     for (const v of this.views) v.render(dt, now, v === this.view ? this.charge : 0);
     this.drawDemon(dt, now);
     this.hordeGfx.clear();
-    drawHorde(this.hordeGfx, now, { surge: this.surge, prey: this.surge > 0 ? this.actor : null });
+    drawHorde(this.hordeGfx, now, { surge: this.surge, prey: this.surge > 0 ? this.actor : null, sprites: this.hordeSprites });
   }
 
   handle({ type, value }) {
@@ -489,20 +498,42 @@ export class GameScene extends Phaser.Scene {
 
   // ---------------------------------------------------------------- the demon
 
+  /**
+   * Shows the demon's sprite for `pose` at (x, y) in the current table and hides the rest.
+   * Returns false when there's no sprite for that pose, so the code drawing is used instead.
+   */
+  showDemon(pose, x, y, { dir = 1, rotation = 0, tint = null } = {}) {
+    const sprites = this.demonSprites;
+    for (const s of Object.values(sprites)) s.setVisible(false);
+    const sprite = sprites[pose];
+    if (!sprite) return false;
+    sprite.setVisible(true).setPosition(x, y + this.view.offsetY).setRotation(rotation);
+    if (pose !== 'ball') faceLeft(sprite, dir < 0);
+    if (tint) sprite.setTint(tint);
+    else sprite.clearTint();
+    return true;
+  }
+
   drawDemon(dt, now) {
     const g = this.demonGfx;
     g.clear();
     g.y = this.view.offsetY;
     if (this.actor) {
       const { x, y, pose, dir, glow } = this.actor;
-      if (pose === 'curled') drawCurled(g, x, y, PHYS.ballR, COLORS.demon, 0);
-      else if (pose === 'angel') drawAngel(g, x, y, dir, now);
-      else drawUncurled(g, x, y, COLORS.demon, dir, pose, pose === 'stand' ? 0 : now * 16);
+      const sprite = { curled: 'ball', angel: 'angel', stand: 'stand', leap: 'leap' }[pose] ?? 'walk';
+      if (!this.showDemon(sprite, x, y, { dir })) {
+        if (pose === 'curled') drawCurled(g, x, y, PHYS.ballR, COLORS.demon, 0);
+        else if (pose === 'angel') drawAngel(g, x, y, dir, now);
+        else drawUncurled(g, x, y, COLORS.demon, dir, pose, pose === 'stand' ? 0 : now * 16);
+      }
       if (glow) g.fillStyle(0xffffff, glow * 0.9).fillCircle(x, y - 6, 14 + glow * 40);
       return;
     }
     const { sim } = this;
-    if (!sim.active) return;
+    if (!sim.active) {
+      this.showDemon(null);
+      return;
+    }
     const b = sim.ball;
     const y = this.charging ? b.y + this.charge * PLUNGER_TRAVEL : b.y;
     // Crimson means the jump is ready; grey means it's spent until a flipper or bumper is hit.
@@ -513,8 +544,11 @@ export class GameScene extends Phaser.Scene {
     this.trail.forEach((t, i) => g.fillStyle(color, 0.03 * i).fillCircle(t.x, t.y, PHYS.ballR * (i / 10)));
 
     this.spin += (b.vx / PHYS.ballR) * dt * 0.5;
-    if (b.uncurl > 0) drawUncurled(g, b.x, y, COLORS.demon, b.jumpDir, 'leap');
-    else drawCurled(g, b.x, y, PHYS.ballR, color, this.spin);
+    if (b.uncurl > 0) {
+      if (!this.showDemon('leap', b.x, y, { dir: b.jumpDir })) drawUncurled(g, b.x, y, COLORS.demon, b.jumpDir, 'leap');
+    } else if (!this.showDemon('ball', b.x, y, { rotation: this.spin, tint: color === COLORS.demon ? null : 0x8a8a8a })) {
+      drawCurled(g, b.x, y, PHYS.ballR, color, this.spin);
+    }
   }
 }
 

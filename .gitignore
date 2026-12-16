@@ -1,3 +1,11 @@
 node_modules/
 dist/
 *.zip
+
+# Mood board: copies of other people's images, kept on this machine only
+art/moodboard/
+art/moodboard.html
+
+# Rebuilt by art/concepts/*.mjs
+art/concepts/*.html
+art/concepts/*.svg

@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
 import { VIEW_W, VIEW_H, COLORS } from '../constants.js';
 import { drawUncurled } from '../demon.js';
-import { drawHorde } from '../horde.js';
+import { drawHorde, hordeSprites } from '../horde.js';
+import { loadArt, setUpArt } from '../art.js';
 import { unlockAudio } from '../sfx.js';
 import { addBloom, FONT, onSpaceTap } from '../ui.js';
 import { drawKeyboard } from './KeysScene.js';
@@ -12,7 +13,12 @@ export class TitleScene extends Phaser.Scene {
     super('Title');
   }
 
+  preload() {
+    loadArt(this); // sprites from assets/sprites, where there are any
+  }
+
   create() {
+    setUpArt(this);
     addBloom(this);
     const cx = VIEW_W / 2;
     const text = (x, y, str, size, color) => this.add.text(x, y, str, { fontFamily: FONT, fontSize: `${size}px`, color, align: 'center' }).setOrigin(0.5);
@@ -37,6 +43,7 @@ export class TitleScene extends Phaser.Scene {
     this.tweens.add({ targets: start, alpha: 0.35, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
 
     this.gfx = this.add.graphics();
+    this.horde = hordeSprites(this, 28);
     this.input.keyboard.on('keydown', unlockAudio);
     onSpaceTap(this, () => this.scene.start('Game'));
   }
@@ -50,6 +57,6 @@ export class TitleScene extends Phaser.Scene {
     g.scaleCanvas(3, 3);
     drawUncurled(g, 0, Math.sin(now * 1.6) * 1.5, COLORS.demon, 1, 'walk', now * 3);
     g.restore();
-    drawHorde(g, now, { y: VIEW_H - 85, x0: 0, spacing: 20, count: 28 });
+    drawHorde(g, now, { y: VIEW_H - 85, x0: 0, spacing: 20, count: 28, sprites: this.horde });
   }
 }

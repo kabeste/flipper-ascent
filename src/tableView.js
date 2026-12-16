@@ -1,5 +1,6 @@
 // Draws one table: the fixed parts once, and the moving parts every frame.
 import { COLORS, FIELD, FLIPPER, PHYS } from './constants.js';
+import { ART_SCALE, addSprite, artFor, faceLeft, spec } from './art.js';
 
 export const PLUNGER_TRAVEL = 45;
 const DOOR_WARNING = 5; // seconds of blinking before the door shuts
@@ -19,8 +20,19 @@ export class TableView {
     this.table = sim.table;
     this.offsetY = offsetY; // where this table sits in the stack
     this.flash = { bumper: {}, sling: {}, target: {} };
+    // Sprites from the art list where there are any (src/art.js); code drawings where not.
+    const art = this.table.art;
+    const floor = artFor('table', art);
+    if (floor) addSprite(scene, floor, 0, offsetY);
     this.drawFixed(scene.add.graphics({ y: offsetY }));
     this.gfx = scene.add.graphics({ y: offsetY });
+    const bumper = artFor('bumper', art);
+    const frames = bumper ? spec(bumper).frames ?? 1 : 1;
+    this.bumperSprites = bumper && this.table.bumpers.map((b, i) => addSprite(scene, bumper, b.x, b.y + offsetY, { startFrame: (i * 2) % frames }));
+    const flipper = artFor('flipper', art);
+    this.flipperSprites = flipper && sim.flippers.map(() => addSprite(scene, flipper));
+    const crystal = artFor('crystal', art);
+    this.crystalSprite = crystal && sim.crystal ? addSprite(scene, crystal) : null;
   }
 
   drawFixed(g) {
@@ -60,6 +72,13 @@ export class TableView {
 
     bumpers.forEach((b, i) => {
       const f = this.flash.bumper[i] || 0;
+      const sprite = this.bumperSprites?.[i];
+      if (sprite) {
+        // A hit swells the sprite and throws a flash of light behind it.
+        sprite.setScale(ART_SCALE * (1 + 0.15 * f));
+        if (f > 0) g.fillStyle(0xffd27a, 0.5 * f).fillCircle(b.x, b.y, b.r + 10 * f);
+        return;
+      }
       g.fillStyle(theme.bumper, 0.2 + 0.5 * f).fillCircle(b.x, b.y, b.r + 2 + 6 * f);
       g.lineStyle(4, f > 0.5 ? 0xffffff : theme.bumper, 1).strokeCircle(b.x, b.y, b.r - 2);
       g.fillStyle(theme.bumper, 1).fillCircle(b.x, b.y, b.r * 0.35);
@@ -76,8 +95,17 @@ export class TableView {
     if (this.table.door) this.drawDoor(g, now);
     if (this.table.targets) this.drawTargets(g, now);
     const k = this.sim.crystal;
-    if (k && !k.taken) drawCrystal(g, k.x, k.y + Math.sin(now * 2.5) * 2, k.r, 0.85 + 0.15 * Math.sin(now * 5));
-    for (const f of this.sim.flippers) drawFlipper(g, f);
+    const bob = k ? k.y + Math.sin(now * 2.5) * 2 : 0;
+    if (this.crystalSprite) this.crystalSprite.setVisible(!k.taken).setPosition(k.x, bob + this.offsetY);
+    else if (k && !k.taken) drawCrystal(g, k.x, bob, k.r, 0.85 + 0.15 * Math.sin(now * 5));
+    this.sim.flippers.forEach((f, i) => {
+      const sprite = this.flipperSprites?.[i];
+      if (!sprite) return drawFlipper(g, f);
+      // The art points right from its pivot; a flipper pointing left is the mirror image.
+      const left = f.side < 0;
+      const angle = Math.atan2(f.tip.y - f.pivot.y, f.tip.x - f.pivot.x);
+      faceLeft(sprite, left).setPosition(f.pivot.x, f.pivot.y + this.offsetY).setRotation(left ? angle - Math.PI : angle);
+    });
   }
 
   /** Standing targets are solid; dropped ones are a faint outline that blinks before popping up. */

@@ -102,6 +102,7 @@ function hell() {
   return {
     ...base,
     name: 'The Inferno',
+    art: 'inferno', // which table's sprites to use (src/art.js)
     theme: { wall: 0xb06cff, wallDim: 0x3a1a5c, bumper: 0x8a4dff, title: '#ff6b81' },
     bumpers: [
       { x: 120, y: 300, r: 25 },
@@ -144,6 +145,7 @@ function purgatory(entry) {
   return {
     ...base,
     name: 'Mortal Realm',
+    art: 'mortal-realm', // which table's sprites to use (src/art.js)
     theme: { wall: 0x9fb8d0, wallDim: 0x2a3a50, bumper: 0x5f9fc8, title: '#b9d2e8' },
     bumpers: [
       { x: 270, y: 440, r: 25 },
@@ -184,6 +186,7 @@ function heavensGate(entry) {
   return {
     ...base,
     name: 'The Firmament',
+    art: 'firmament', // which table's sprites to use (src/art.js)
     theme: { wall: 0xf3e2b0, wallDim: 0x4a3c20, bumper: 0xf2c96e, title: '#fff1c4', target: 0xe8f6ff },
     bumpers: [
       { x: 95, y: 330, r: 25 },

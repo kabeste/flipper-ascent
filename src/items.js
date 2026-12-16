@@ -1,5 +1,6 @@
 // Things the demon can wear. Two slots, head and legs; buying for a full slot replaces what's there.
 // Placeholder names and looks: easy to change here.
+import { HORN_COLORS, hornPair } from './hornArt.js';
 export const ITEMS = {
   crackedHalo: {
     name: 'Cracked Halo', slot: 'head', cost: 1, power: 'shield',
@@ -88,6 +89,16 @@ function shuffle(list, rng) {
 }
 
 /** A small picture of an item, about 2 * size across, centred on (x, y). */
+/** Pixel art from rows of letters (src/hornArt.js), `px` screen pixels per art pixel, centred on x, y. */
+function drawPixels(g, { rows, colors }, x, y, px, alpha) {
+  const x0 = Math.round(x - (rows[0].length * px) / 2);
+  const y0 = Math.round(y - (rows.length * px) / 2);
+  rows.forEach((row, r) => [...row].forEach((ch, c) => {
+    if (colors[ch] === undefined) return;
+    g.fillStyle(colors[ch], alpha).fillRect(x0 + c * px, y0 + r * px, px, px);
+  }));
+}
+
 export function drawItem(g, id, x, y, size = 10, alpha = 1) {
   const s = size / 10;
   const gold = 0xf2c14e;
@@ -124,9 +135,7 @@ export function drawItem(g, id, x, y, size = 10, alpha = 1) {
       g.lineStyle(1 * s, 0xfff1c4, alpha).strokeCircle(x, y, 5.5 * s);
       break;
     case 'spareHorns':
-      g.fillStyle(0xc0203c, alpha);
-      g.fillTriangle(x - 9 * s, y + 7 * s, x - 2 * s, y + 7 * s, x - 7 * s, y - 9 * s);
-      g.fillTriangle(x + 2 * s, y + 7 * s, x + 9 * s, y + 7 * s, x + 7 * s, y - 9 * s);
+      drawPixels(g, { rows: hornPair(Math.round(size * 1.8)), colors: HORN_COLORS }, x, y, 1, alpha); // 1x, sized to the icon
       break;
     case 'springheelShorts':
       shorts(false);

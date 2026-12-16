@@ -7,6 +7,7 @@ import { unlockAudio } from '../sfx.js';
 import { addBloom, FONT, onSpaceTap } from '../ui.js';
 import { drawKeyboard } from './KeysScene.js';
 import { ITEMS, bequest, drawItem } from '../items.js';
+import { getMode, setMode } from '../settings.js';
 
 export class TitleScene extends Phaser.Scene {
   constructor() {
@@ -36,16 +37,41 @@ export class TitleScene extends Phaser.Scene {
     // An item cast down by the last climber to reach Heaven waits for the next one.
     const gift = bequest();
     if (gift) {
-      const note = text(cx + 14, 862, `The next climber starts with the ${ITEMS[gift].name}`, 18, '#f2c14e');
-      drawItem(this.add.graphics(), gift, note.x - note.width / 2 - 18, 862, 11);
+      const note = text(cx + 14, 852, `The next climber starts with the ${ITEMS[gift].name}`, 18, '#f2c14e');
+      drawItem(this.add.graphics(), gift, note.x - note.width / 2 - 18, 852, 11);
     }
-    const start = text(cx, gift ? 912 : 880, 'Press Space', 28, '#ffffff');
+    const start = text(cx, gift ? 886 : 866, 'Press Space', 28, '#ffffff');
     this.tweens.add({ targets: start, alpha: 0.35, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    this.addModeToggle(cx, gift ? 926 : 914);
 
     this.gfx = this.add.graphics();
     this.horde = hordeSprites(this, { x0: 0, width: VIEW_W, rows: 4 });
     this.input.keyboard.on('keydown', unlockAudio);
     onSpaceTap(this, () => this.scene.start('Game'));
+  }
+
+  /** Easy or Hard, chosen with a click or the arrow keys, and remembered. */
+  addModeToggle(cx, y) {
+    const pill = this.add.graphics();
+    const options = ['easy', 'hard'].map((mode, i) => {
+      const label = this.add.text(cx + (i ? 62 : -62), y, mode.toUpperCase(), { fontFamily: FONT, fontSize: '22px', color: '#ffffff' })
+        .setOrigin(0.5).setInteractive({ useHandCursor: true });
+      label.on('pointerdown', () => choose(mode));
+      return { mode, label };
+    });
+    const draw = () => {
+      pill.clear();
+      for (const { mode, label } of options) {
+        const on = mode === getMode();
+        label.setColor(on ? '#f2c14e' : '#6f5f86');
+        if (on) pill.lineStyle(2, COLORS.platform, 0.9).strokeRoundedRect(label.x - 52, y - 16, 104, 32, 8);
+        else pill.lineStyle(1, COLORS.hudLine, 1).strokeRoundedRect(label.x - 52, y - 16, 104, 32, 8);
+      }
+    };
+    const choose = (mode) => { setMode(mode); draw(); };
+    this.input.keyboard.on('keydown-LEFT', () => choose('easy'));
+    this.input.keyboard.on('keydown-RIGHT', () => choose('hard'));
+    draw();
   }
 
   update() {

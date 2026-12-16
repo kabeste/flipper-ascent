@@ -36,6 +36,8 @@ drawing comes back. The full list, with exact sizes, is `ART` in `src/art.js`.
 | `demon-stand` | 24 × 36 | 1 | 12, 9 | Standing, facing right, lined up with `demon-walk`. |
 | `angel` | 48 × 60 | 4, 9 fps, loops | 33, 24 | The redeemed demon: light blue, big white wings, halo, flapping. Origin lined up with `demon-stand`'s so the head doesn't jump. |
 | `horde` | 28 × 28 | any, loops | middle | One head in the horde's pile, curled up like the demon. Without it, the pile uses `demon-ball`. Heads sit 20 px apart in rows 12 px apart (3 rows in play, 4 on the title screen), darkened with depth, each bobbing, swaying and turning on its own. The grabbing arms are still drawn in code. |
+| `wall` | 32 × 20 | 1 | middle | A stretch of wall, lying flat: its length runs left to right and repeats seamlessly. Tiled along every wall, turned to its angle and centred on it, so it stands as a pillar on the side walls and bends into an arch rib round the curved top corner. Symmetric top to bottom. |
+| `wall-joint` | 28 × 28 | 1 | middle | A carved stone boss, drawn where walls meet at an angle and where a wall ends. Seen from the front, symmetric. |
 
 To add a new kind of sprite, add it to `ART` in `src/art.js` and draw it where the game draws
 that thing now.
@@ -50,6 +52,9 @@ that thing now.
   first lower table, with the fire glow only at the bottom, round the flippers.
 - Both come from three PixelLab bands (`art/pixel/inferno-table/`), stacked or tiled, toned down
   and cut to the playfield by `art/pixel/inferno-table.mjs`; rerun it after swapping a band.
+- `wall@inferno.png`, `wall-joint@inferno.png`: a clustered gothic pillar with a carved ring, and a
+  round carved boss with an ember at its heart, from two PixelLab images (`art/pixel/inferno-wall/`)
+  turned into a seamless strip and a symmetric boss by `art/pixel/inferno-wall.mjs`.
 - `demon-ball.png`, `demon-stand.png`, `demon-walk.png`, `demon-leap.png`, `angel.png`: a chibi demon
   with a big round head, made with PixelLab (pixellab.ai) as one side-view character ("Chibi demon
   40") with an "Angel big wings" state. The ball is its front view's head, cut out; walk, leap and
@@ -57,6 +62,6 @@ that thing now.
 
 ## Not on the list yet
 
-Still drawn only in code: walls, slingshots, the exit platform, Mortal Realm's door, drop
+Still drawn only in code: slingshots, the exit platform, Mortal Realm's door, drop
 targets, the pipes between tables, the HUD, items and shop cards, and the demon on the title
 screen.

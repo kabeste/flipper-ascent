@@ -4,6 +4,7 @@ import { closestPointOnSegment, collideCapsule, collideCircle } from './physics.
 
 const AIRBORNE = 0.05; // seconds since touching a flipper before a jump counts as "in the air"
 const BALL_SAVE = 6; // seconds after arriving in which a drain sends you back up once, unless you've touched a flipper
+// A table can carry its own (Easy mode): { seconds, untilFlip: false } keeps it after flipping too.
 
 export class Sim {
   constructor(table) {
@@ -27,7 +28,7 @@ export class Sim {
   /** Start at the table's usual entrance: the launcher, or popping up out of a drain. */
   arrive({ save = true } = {}) {
     if (this.table.lane) this.spawn({ x: FIELD.laneX, y: FIELD.laneStartY });
-    else this.spawn({ ...this.table.entry, canJump: true, save: save ? BALL_SAVE : 0 });
+    else this.spawn({ ...this.table.entry, canJump: true, save: save ? this.table.ballSave?.seconds ?? BALL_SAVE : 0 });
   }
 
   /** Drop in through the ceiling. No jump until a flipper or bumper gives you one. */
@@ -245,7 +246,7 @@ export class Sim {
       if (hit > 0) {
         this.recharge(b);
         b.sinceFlipper = 0;
-        this.save = 0;
+        if (this.table.ballSave?.untilFlip !== false) this.save = 0;
       }
     }
 

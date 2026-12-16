@@ -26,7 +26,9 @@ export class TableView {
     const floor = artFor('table', art);
     // The floor art has its rounded corner top left; mirror it where the table's is top right.
     if (floor) addSprite(scene, floor, FIELD.left, FIELD.top + offsetY).setFlipX(exitSide(this.table) === 'left');
-    this.drawFixed(scene.add.graphics({ y: offsetY }));
+    const wall = artFor('wall', art);
+    if (wall) this.layWalls(scene, wall, artFor('wall-joint', art), offsetY);
+    this.drawFixed(scene.add.graphics({ y: offsetY }), !!wall);
     this.gfx = scene.add.graphics({ y: offsetY });
     const bumper = artFor('bumper', art);
     const frames = bumper ? spec(bumper).frames ?? 1 : 1;
@@ -37,10 +39,46 @@ export class TableView {
     this.crystalSprite = crystal && sim.crystal ? addSprite(scene, crystal) : null;
   }
 
-  drawFixed(g) {
+  /**
+   * Stone walls: the wall sprite tiled along every solid wall, turned to its angle, with the
+   * pattern running on unbroken through walls that join end to end (the curved corners), and a
+   * capital wherever walls meet at an angle or stop.
+   */
+  layWalls(scene, key, jointKey, offsetY) {
+    const { h, scale = ART_SCALE } = spec(key);
+    const solid = this.table.walls.filter((s) => (!s.oneWay || s.solid) && !s.hidden);
+    const ends = new Map(); // endpoint -> directions of the walls that meet there
+    const at = (x, y) => `${Math.round(x)},${Math.round(y)}`;
+    const meet = (x, y, angle) => {
+      const k = at(x, y);
+      if (!ends.has(k)) ends.set(k, { x, y, angles: [] });
+      ends.get(k).angles.push(angle);
+    };
+    let last = null;
+    let run = 0; // distance along a chain of walls, so the pattern doesn't restart at each joint
+    for (const s of solid) {
+      const len = Math.hypot(s.bx - s.ax, s.by - s.ay);
+      const angle = Math.atan2(s.by - s.ay, s.bx - s.ax);
+      if (!last || at(last.bx, last.by) !== at(s.ax, s.ay)) run = 0;
+      scene.add.tileSprite((s.ax + s.bx) / 2, (s.ay + s.by) / 2 + offsetY, (len + 1) / scale, h, key)
+        .setScale(scale).setRotation(angle).setTilePosition(run / scale, 0);
+      run += len;
+      last = s;
+      meet(s.ax, s.ay, angle);
+      meet(s.bx, s.by, angle + Math.PI);
+    }
+    if (!jointKey) return;
+    for (const { x, y, angles } of ends.values()) {
+      // A bend of a few degrees is part of a curve, not a corner.
+      const straight = angles.length === 2 && Math.abs(Math.cos(angles[0] - angles[1]) + 1) < 0.06;
+      if (!straight) addSprite(scene, jointKey, x, y + offsetY);
+    }
+  }
+
+  drawFixed(g, stone = false) {
     const { walls, platform: p, theme } = this.table;
-    // Thick dim stroke with a thin bright core.
-    for (const [w, c] of [[9, theme.wallDim], [3, theme.wall]]) {
+    // Thick dim stroke with a thin bright core, unless the walls are stone sprites.
+    for (const [w, c] of stone ? [] : [[9, theme.wallDim], [3, theme.wall]]) {
       g.lineStyle(w, c, 1);
       for (const s of walls) if ((!s.oneWay || s.solid) && !s.hidden) g.lineBetween(s.ax, s.ay, s.bx, s.by);
     }

@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { VIEW_W, VIEW_H, HUD_H, TABLE_H, TABLE_GAP, FIELD, PHYS, COLORS } from '../constants.js';
 import { Sim } from '../sim.js';
 import { buildRun } from '../run.js';
+import { getMode } from '../settings.js';
 import { TableView, PLUNGER_TRAVEL, drawCrystal } from '../tableView.js';
 import { drawAngel, drawCurled, drawUncurled } from '../demon.js';
 import { drawHorde, hordeSprites } from '../horde.js';
@@ -29,7 +30,7 @@ export class GameScene extends Phaser.Scene {
 
   create() {
     // A new climb every time: the generated tables change from run to run.
-    this.tables = buildRun();
+    this.tables = buildRun(undefined, getMode());
     this.views = this.tables.map((table, i) => new TableView(this, new Sim(table), offsetOf(i)));
     this.current = 0;
     this.highest = 0;
@@ -122,6 +123,10 @@ export class GameScene extends Phaser.Scene {
     this.hudTable = text(16, 12, '', 24, '#ffffff');
     addKeysButton(this, VIEW_W / 2, 40, { fixed: true });
     this.hudLives = this.add.graphics().setScrollFactor(0).setDepth(11);
+    // Lives are the demon's own curled-up head where there's a sprite for it.
+    const head = artFor('demon-ball');
+    this.lifeSprites = head && Array.from({ length: LIVES }, (_, i) =>
+      addSprite(this, head, VIEW_W - 28 - (LIVES - 1 - i) * 34, 29).setScrollFactor(0).setDepth(11));
     this.hudItems = this.add.graphics().setScrollFactor(0).setDepth(11);
     this.hudCrystals = text(38, 50, '', 18, '#bff4ff');
     this.slowTint = this.add.rectangle(VIEW_W / 2, VIEW_H / 2, VIEW_W, VIEW_H, 0x3a7aa8, 0.14)
@@ -142,8 +147,10 @@ export class GameScene extends Phaser.Scene {
     this.hudTable.setText(this.table.name.toUpperCase()).setColor(this.table.theme.title);
     this.hudLives.clear();
     for (let i = 0; i < LIVES; i++) {
-      const color = i < this.lives ? COLORS.demon : COLORS.lifeLost;
-      drawCurled(this.hudLives, VIEW_W - 28 - (LIVES - 1 - i) * 34, 29, 11, color, 0);
+      const left = i < this.lives;
+      // A lost life is a dark husk of a head.
+      if (this.lifeSprites) this.lifeSprites[i].setTint(left ? 0xffffff : 0x5a4a66).setAlpha(left ? 1 : 0.7);
+      else drawCurled(this.hudLives, VIEW_W - 28 - (LIVES - 1 - i) * 34, 29, 11, left ? COLORS.demon : COLORS.lifeLost, 0);
     }
     // Soul crystals on the left, worn items on the right, dim once spent.
     const g = this.hudItems.clear();

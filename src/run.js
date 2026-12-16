@@ -1,36 +1,48 @@
 // One climb: the three hand-made tables with generated ones in between. Each table lets
 // you in on the same side the one below let you out.
-import { entryFrom, exitSide, hell, purgatory, heavensGate } from './tables.js';
+import { closeSideDrains, entryFrom, exitSide, hell, purgatory, heavensGate } from './tables.js';
 import { capsuleGap, generatedTable, makeRng } from './generate.js';
 import { FIELD as F, PHYS } from './constants.js';
 import { SEEDS } from './seeds.js';
 
 const PER_GAP = 2; // generated tables between each pair of hand-made ones
+const EASY_SAVE = { seconds: 12, untilFlip: false }; // Easy mode's ball save: longer, and flipping doesn't end it
 
-/** Build a run. The same `seed` gives the same run; leave it out for a new one each time. */
-export function buildRun(seed = Math.floor(Math.random() * 2 ** 32)) {
+/**
+ * Build a run. The same `seed` gives the same run; leave it out for a new one each time.
+ * `mode` is 'easy' or 'hard'. Generated tables come from the easier half of each pool in Easy and
+ * the harder half in Hard, easier one first either way. Easy also covers the side drains on every
+ * table but the Firmament and gives a longer ball save.
+ */
+export function buildRun(seed = Math.floor(Math.random() * 2 ** 32), mode = 'easy') {
   const rng = makeRng(seed);
   const tables = [hell()];
   const next = (make) => tables.push(make(entryFrom(exitSide(tables[tables.length - 1]))));
   const generated = (tier) => {
-    const pool = [...SEEDS[tier]];
+    // SEEDS lists [seed, escape rate], easiest first.
+    const half = Math.ceil(SEEDS[tier].length / 2);
+    const pool = mode === 'hard' ? SEEDS[tier].slice(half) : SEEDS[tier].slice(0, half);
     const names = new Set();
+    const picks = [];
     for (let i = 0; i < PER_GAP; i++) {
       // Pick seeds without repeats, and skip any whose name is already in this stretch.
       let pick;
       do pick = pool.splice(Math.floor(rng() * pool.length), 1)[0];
-      while (pool.length && names.has(generatedTable(pick, tier, entryFrom('left')).name));
-      names.add(generatedTable(pick, tier, entryFrom('left')).name);
-      next((entry) => generatedTable(pick, tier, entry));
+      while (pool.length && names.has(generatedTable(pick[0], tier, entryFrom('left')).name));
+      names.add(generatedTable(pick[0], tier, entryFrom('left')).name);
+      picks.push(pick);
     }
+    for (const [pick] of picks.sort((a, b) => b[1] - a[1])) next((entry) => generatedTable(pick, tier, entry));
   };
   generated(0);
   tables[tables.length - 1].art = 'lower-top'; // the floor just below Mortal Realm dresses differently
   next(purgatory);
   generated(1);
   next(heavensGate);
-  for (const table of tables) table.crystal = placeCrystal(table, rng);
-  return tables;
+  const run = mode === 'hard' ? tables : tables.map((table, i) =>
+    i === tables.length - 1 ? table : { ...closeSideDrains(table), ballSave: EASY_SAVE });
+  for (const table of run) table.crystal = placeCrystal(table, rng);
+  return run;
 }
 
 const CRYSTAL_R = 9;

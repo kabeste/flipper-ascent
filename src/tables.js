@@ -65,7 +65,18 @@ export function lowerHalf({ left, right, outlanes = false, chute = true }) {
     if ((centerX - m(back)) * nx < 0) { nx = -nx; ny = -ny; }
     slings.push({ ax: m(back), ay: topY, bx: m(tip), by: tipY, nx, ny });
   }
-  return { walls, slings, wall, centerX, pivots: [pivot, { x: mirror(pivot.x), y: pivot.y }] };
+  // The mouths of the side drains, for Easy mode to cover (closeSideDrains).
+  const drains = outlanes ? [{ x0: left, x1: inner, y: guideY(back) - clearance - 110 }, { x0: mirror(inner), x1: right, y: guideY(back) - clearance - 110 }] : [];
+  return { walls, slings, wall, centerX, drains, pivots: [pivot, { x: mirror(pivot.x), y: pivot.y }] };
+}
+
+/**
+ * Easy mode: a stone lid over each side drain. It only blocks from above, so a demon arriving
+ * still pops up through it, but nothing drains down it.
+ */
+export function closeSideDrains(table) {
+  const lids = table.drains.map(({ x0, x1, y }) => ({ ax: x0, ay: y, bx: x1, by: y, r: 3, oneWay: true, nx: 0, ny: -1, solid: true }));
+  return { ...table, walls: [...table.walls, ...lids] };
 }
 
 /** Launch from the lane on the right, bank around, and leave through the platform on the right. */

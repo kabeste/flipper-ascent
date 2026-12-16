@@ -3,7 +3,15 @@ import { COLORS, FIELD, FLIPPER, PHYS } from './constants.js';
 
 export const PLUNGER_TRAVEL = 45;
 const DOOR_WARNING = 5; // seconds of blinking before the door shuts
-const GLOW = 0xfff1c4; // the light inside Heaven's Gate
+const GLOW = 0xfff1c4; // the light inside the Firmament's gate
+const CRYSTAL = 0x7fe8ff;
+
+/** A soul crystal: a pale blue diamond. */
+export function drawCrystal(g, x, y, r, alpha = 1) {
+  g.fillStyle(CRYSTAL, alpha * 0.25).fillCircle(x, y, r * 1.6);
+  g.fillStyle(CRYSTAL, alpha).fillPoints([{ x, y: y - r * 1.3 }, { x: x + r, y }, { x, y: y + r * 1.3 }, { x: x - r, y }], true);
+  g.fillStyle(0xffffff, alpha * 0.8).fillTriangle(x, y - r * 1.3, x + r * 0.45, y - r * 0.1, x - r * 0.2, y - r * 0.1);
+}
 
 export class TableView {
   constructor(scene, sim, offsetY) {
@@ -67,6 +75,8 @@ export class TableView {
     }
     if (this.table.door) this.drawDoor(g, now);
     if (this.table.targets) this.drawTargets(g, now);
+    const k = this.sim.crystal;
+    if (k && !k.taken) drawCrystal(g, k.x, k.y + Math.sin(now * 2.5) * 2, k.r, 0.85 + 0.15 * Math.sin(now * 5));
     for (const f of this.sim.flippers) drawFlipper(g, f);
   }
 

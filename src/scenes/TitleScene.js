@@ -3,7 +3,9 @@ import { VIEW_W, VIEW_H, COLORS } from '../constants.js';
 import { drawUncurled } from '../demon.js';
 import { drawHorde } from '../horde.js';
 import { unlockAudio } from '../sfx.js';
-import { addBloom, addKeysButton, FONT, onSpaceTap } from '../ui.js';
+import { addBloom, FONT, onSpaceTap } from '../ui.js';
+import { drawKeyboard } from './KeysScene.js';
+import { ITEMS, bequest, drawItem } from '../items.js';
 
 export class TitleScene extends Phaser.Scene {
   constructor() {
@@ -23,9 +25,15 @@ export class TitleScene extends Phaser.Scene {
 
     text(cx, 170, 'FLIPPER', 68, '#ff6b81');
     text(cx, 240, 'ASCENT', 68, '#f2c14e');
-    text(cx, 575, 'Climb out of Hell.\nThree falls into the horde and you are theirs.', 20, '#e9dcff').setLineSpacing(8);
-    addKeysButton(this, cx, 715, { scale: 1.6 }); // the controls, drawn on a keyboard
-    const start = text(cx, 845, 'Press Space', 28, '#ffffff');
+    text(cx, 575, 'Climb out of the Inferno.\nThree falls into the horde and you are theirs.', 20, '#e9dcff').setLineSpacing(8);
+    drawKeyboard(this, 655); // the controls, shown on a keyboard
+    // An item cast down by the last climber to reach Heaven waits for the next one.
+    const gift = bequest();
+    if (gift) {
+      const note = text(cx + 14, 862, `The next climber starts with the ${ITEMS[gift].name}`, 18, '#f2c14e');
+      drawItem(this.add.graphics(), gift, note.x - note.width / 2 - 18, 862, 11);
+    }
+    const start = text(cx, gift ? 912 : 880, 'Press Space', 28, '#ffffff');
     this.tweens.add({ targets: start, alpha: 0.35, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
 
     this.gfx = this.add.graphics();

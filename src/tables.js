@@ -82,7 +82,7 @@ function hell() {
   wall(F.laneWall, 300, F.laneWall, 375, { oneWay: true, nx: -1, ny: 0 });
 
   // Outer shell. Part of the ceiling only blocks from below, so a demon falling out of
-  // Purgatory drops through it.
+  // Mortal Realm drops through it.
   const hatch = [225, 365];
   wall(F.left, F.top + CORNER, F.left, 1000);
   for (const s of arcSegments(F.left + CORNER, F.top + CORNER, CORNER, Math.PI, Math.PI * 1.5, 24)) wall(...s);
@@ -101,7 +101,7 @@ function hell() {
 
   return {
     ...base,
-    name: 'Hell',
+    name: 'The Inferno',
     theme: { wall: 0xb06cff, wallDim: 0x3a1a5c, bumper: 0x8a4dff, title: '#ff6b81' },
     bumpers: [
       { x: 120, y: 300, r: 25 },
@@ -123,7 +123,7 @@ function purgatory(entry) {
   wall(F.left, -20, F.left, 1000);
   wall(F.right, F.top + CORNER, F.right, 1000);
   for (const s of arcSegments(F.right - CORNER, F.top + CORNER, CORNER, -Math.PI / 2, 0, 24)) wall(...s);
-  // Part of the ceiling only blocks from below, so a demon falling out of Heaven's Gate drops through.
+  // Part of the ceiling only blocks from below, so a demon falling out of the Firmament drops through.
   const hatch = [190, 300];
   wall(shaft, F.top, hatch[0], F.top);
   wall(hatch[0], F.top, hatch[1], F.top, { oneWay: true, nx: 0, ny: 1 });
@@ -143,7 +143,7 @@ function purgatory(entry) {
 
   return {
     ...base,
-    name: 'Purgatory',
+    name: 'Mortal Realm',
     theme: { wall: 0x9fb8d0, wallDim: 0x2a3a50, bumper: 0x5f9fc8, title: '#b9d2e8' },
     bumpers: [
       { x: 270, y: 440, r: 25 },
@@ -183,7 +183,7 @@ function heavensGate(entry) {
 
   return {
     ...base,
-    name: "Heaven's Gate",
+    name: 'The Firmament',
     theme: { wall: 0xf3e2b0, wallDim: 0x4a3c20, bumper: 0xf2c96e, title: '#fff1c4', target: 0xe8f6ff },
     bumpers: [
       { x: 95, y: 330, r: 25 },

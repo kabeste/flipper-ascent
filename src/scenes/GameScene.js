@@ -2,18 +2,21 @@ import Phaser from 'phaser';
 import { VIEW_W, VIEW_H, HUD_H, TABLE_H, TABLE_GAP, FIELD, PHYS, COLORS } from '../constants.js';
 import { Sim } from '../sim.js';
 import { buildRun } from '../run.js';
-import { TableView, PLUNGER_TRAVEL } from '../tableView.js';
+import { TableView, PLUNGER_TRAVEL, drawCrystal } from '../tableView.js';
 import { drawAngel, drawCurled, drawUncurled } from '../demon.js';
 import { drawHorde } from '../horde.js';
 import { sfx, toggleMute, unlockAudio } from '../sfx.js';
 import { addBloom, addKeysButton, FONT, onSpaceTap } from '../ui.js';
 import { Controls } from '../controls.js';
+import { ITEMS, castShop, drawItem, stockShops, takeBequest } from '../items.js';
 
 const LIVES = 3;
 const STAND = 26; // height of the standing demon's middle above its feet
 const CRAWL_X = 450; // the gap between the horde and the launch lane
 const STACK = TABLE_H + TABLE_GAP; // distance from one table to the next
 const GONE = { x: 0, y: 5000, pose: 'curled', dir: 1 };
+const SLOW_TIME = 3; // seconds of slowed time from an hourglass item
+const SLOW_RATE = 0.35; // how fast the game runs meanwhile
 
 /** World position of table i: each sits above the last. */
 const offsetOf = (i) => -i * STACK;
@@ -37,6 +40,10 @@ export class GameScene extends Phaser.Scene {
     this.lives = LIVES;
     this.isOver = false;
     this.surge = 0; // how worked up the horde is, 0 to 1
+    this.crystals = 0;
+    this.gear = { head: null, legs: null }; // worn items: { id, charged }
+    this.shops = stockShops();
+    this.slowLeft = 0;
 
     this.cameras.main.setScroll(0, -HUD_H);
     addBloom(this);
@@ -46,6 +53,12 @@ export class GameScene extends Phaser.Scene {
     this.createHud();
     this.setupInput();
     this.enter(0, (sim) => sim.arrive());
+    // Something the last climber to reach Heaven cast down for you.
+    const gift = takeBequest();
+    if (gift) {
+      this.wear(gift);
+      this.say(`Cast down to you: ${ITEMS[gift].name}`, '#f2c14e');
+    }
   }
 
   get view() {
@@ -93,6 +106,20 @@ export class GameScene extends Phaser.Scene {
     this.hudTable = text(16, 12, '', 24, '#ffffff');
     addKeysButton(this, VIEW_W / 2, 40, { fixed: true });
     this.hudLives = this.add.graphics().setScrollFactor(0).setDepth(11);
+    this.hudItems = this.add.graphics().setScrollFactor(0).setDepth(11);
+    this.hudCrystals = text(38, 50, '', 18, '#bff4ff');
+    this.slowTint = this.add.rectangle(VIEW_W / 2, VIEW_H / 2, VIEW_W, VIEW_H, 0x3a7aa8, 0.14)
+      .setScrollFactor(0).setDepth(9).setVisible(false);
+    // Seconds of slowed time left, big and faint in the middle of the table.
+    this.slowCount = this.add.text(VIEW_W / 2, HUD_H + (VIEW_H - HUD_H) / 2, '', { fontFamily: FONT, fontSize: '120px', color: '#bff4ff' })
+      .setOrigin(0.5).setScrollFactor(0).setDepth(12).setAlpha(0.35).setVisible(false);
+  }
+
+  /** A line of news that rises and fades near the top of the table. */
+  say(str, color = '#e9dcff') {
+    const t = this.add.text(VIEW_W / 2, HUD_H + 60, str, { fontFamily: FONT, fontSize: '22px', color })
+      .setOrigin(0.5).setScrollFactor(0).setDepth(12);
+    this.tweens.add({ targets: t, y: t.y - 30, alpha: 0, delay: 900, duration: 700, onComplete: () => t.destroy() });
   }
 
   updateHud() {
@@ -102,6 +129,16 @@ export class GameScene extends Phaser.Scene {
       const color = i < this.lives ? COLORS.demon : COLORS.lifeLost;
       drawCurled(this.hudLives, VIEW_W - 28 - (LIVES - 1 - i) * 34, 29, 11, color, 0);
     }
+    // Soul crystals on the left, worn items on the right, dim once spent.
+    const g = this.hudItems.clear();
+    drawCrystal(g, 24, 61, 7);
+    this.hudCrystals.setText(`${this.crystals}`);
+    ['head', 'legs'].forEach((slot, i) => {
+      const worn = this.gear[slot];
+      const x = VIEW_W - 62 + i * 34;
+      g.lineStyle(1, COLORS.hudLine, 1).strokeRoundedRect(x - 14, 50, 28, 24, 4);
+      if (worn) drawItem(g, worn.id, x, 62, 9, worn.charged ? 1 : 0.3);
+    });
   }
 
   setupInput() {
@@ -118,6 +155,7 @@ export class GameScene extends Phaser.Scene {
         if (!this.scene.isActive()) return; // paused
         if (action === 'jumpLeft') this.sim.jump(-1);
         else if (action === 'jumpRight') this.sim.jump(1);
+        else if (action === 'slow') this.slowTime();
         else sfx.flipper();
       },
       onLostFocus: () => this.pause(),
@@ -158,7 +196,13 @@ export class GameScene extends Phaser.Scene {
   // ---------------------------------------------------------------- update
 
   update(_t, deltaMs) {
-    const dt = Math.min(deltaMs, 50) / 1000;
+    const real = Math.min(deltaMs, 50) / 1000;
+    this.slowLeft = Math.max(0, this.slowLeft - real);
+    this.slowTint.setVisible(this.slowLeft > 0);
+    this.slowCount.setVisible(this.slowLeft > 0).setText(`${Math.ceil(this.slowLeft)}`);
+    // Each second starts big and shrinks back.
+    this.slowCount.setScale(1 + 0.25 * (this.slowLeft % 1));
+    const dt = this.slowLeft > 0 ? real * SLOW_RATE : real;
     const now = this.time.now / 1000;
     const k = this.keys;
     const { sim } = this;
@@ -190,7 +234,13 @@ export class GameScene extends Phaser.Scene {
     this.view.hit(type, value);
     if (type === 'landed') this.ascend();
     if (type === 'saved') this.trail = []; // popped back up the entry drain
+    if (type === 'crystal') {
+      this.crystals += 1;
+      this.say('+1 soul crystal', '#bff4ff');
+      this.updateHud();
+    }
     if (type === 'drain') {
+      if (this.useShield()) return;
       if (this.current === 0) this.caught();
       else this.fall();
     }
@@ -211,8 +261,57 @@ export class GameScene extends Phaser.Scene {
     this.trail = [];
     this.charge = 0;
     this.charging = false;
+    // Every table you enter, even after a fall, recharges the items that recharge.
+    for (const worn of Object.values(this.gear)) if (worn && ITEMS[worn.id].recharges) worn.charged = true;
+    this.applyGear();
     place(this.sim);
     this.updateHud();
+  }
+
+  // ---------------------------------------------------------------- worn items
+
+  wearing(power) {
+    return Object.values(this.gear).find((w) => w && ITEMS[w.id].power === power);
+  }
+
+  /** Put on an item, replacing whatever was in its slot. */
+  wear(id) {
+    this.gear[ITEMS[id].slot] = { id, charged: true };
+    this.applyGear();
+    this.updateHud();
+  }
+
+  applyGear() {
+    const jumps = this.wearing('doubleJump') ? 2 : 1;
+    for (const { sim } of this.views) sim.maxJumps = jumps;
+  }
+
+  /** Used up: one-shot items are gone, recharging ones wait for the next table. */
+  spend(worn) {
+    const slot = ITEMS[worn.id].slot;
+    if (ITEMS[worn.id].recharges) worn.charged = false;
+    else this.gear[slot] = null;
+    this.updateHud();
+  }
+
+  /** A halo catches a drain: pop back up where you came into this table. */
+  useShield() {
+    const halo = this.wearing('shield');
+    if (!halo?.charged) return false;
+    this.spend(halo);
+    sfx.shield();
+    this.say(ITEMS[halo.id].recharges ? 'The halo saves you' : 'The halo shatters', '#f2c14e');
+    this.trail = [];
+    this.sim.arrive({ save: false });
+    return true;
+  }
+
+  slowTime() {
+    const glass = this.wearing('slow');
+    if (!glass?.charged || this.slowLeft > 0 || !this.sim.active) return;
+    this.spend(glass);
+    this.slowLeft = SLOW_TIME;
+    sfx.slow();
   }
 
   slideCameraTo(i, duration, delay = 0) {
@@ -248,8 +347,24 @@ export class GameScene extends Phaser.Scene {
         },
         ...ride.slice(1).map((point, i) => ({ ...point, duration: i === 1 ? 380 : 70 })),
       ],
-      onComplete: () => this.enter(next, (sim) => sim.arrive()),
+      onComplete: () => this.visitShop(() => this.enter(next, (sim) => sim.arrive())),
     });
+  }
+
+  /**
+   * On the way up out of the Inferno or Mortal Realm, stop at the shop. Falling skips it,
+   * and so does arriving with no crystals or with nothing left you aren't already wearing.
+   */
+  visitShop(then) {
+    const shop = this.shops.find((s) => s.after === this.table.name);
+    const wearing = Object.values(this.gear).filter(Boolean).map((w) => w.id);
+    const forSale = shop?.items.some((id, i) => !shop.sold?.includes(i) && !wearing.includes(id));
+    if (!forSale || this.crystals === 0) {
+      then();
+      return;
+    }
+    this.scene.launch('Shop', { shop, game: this, then });
+    this.scene.pause();
   }
 
   /** Through the gate: stand up, burst into light, and float off the top as an angel. */
@@ -265,8 +380,24 @@ export class GameScene extends Phaser.Scene {
         { glow: 0, duration: 700, onStart: () => { a.pose = 'angel'; } },
         { y: -HUD_H - 80, duration: 2600, ease: 'Sine.easeIn' },
       ],
-      onComplete: () => this.finish('YOU REACHED HEAVEN', 'The horde will have to wait.', '#bfe8ff', 'play again'),
+      onComplete: () => this.afterHeaven(),
     });
+  }
+
+  /**
+   * With crystals left, one last shop: cast an item down for the next climber. Either way the
+   * run ends on the title screen.
+   */
+  afterHeaven() {
+    const toTitle = () => this.scene.start('Title');
+    if (this.crystals > 0) {
+      this.isOver = true;
+      this.actor = GONE;
+      this.scene.launch('Shop', { shop: castShop(), game: this, then: toTitle });
+      this.scene.pause();
+    } else {
+      this.finish('YOU REACHED HEAVEN', 'The horde will have to wait.', '#bfe8ff', 'continue', toTitle);
+    }
   }
 
   /** Drained from a higher table: drop through the ceiling of the one below. */
@@ -290,7 +421,13 @@ export class GameScene extends Phaser.Scene {
 
   /** The horde hoists the demon up on its arms, then drags it under. */
   caught() {
-    this.lives -= 1;
+    // Spare horns are taken instead of a life. Either way the horde eats your crystals.
+    const horns = this.wearing('life');
+    if (horns) this.spend(horns);
+    else this.lives -= 1;
+    if (this.crystals > 0) this.say(`The horde eats ${this.crystals} soul crystal${this.crystals > 1 ? 's' : ''}`, '#ff6b81');
+    else if (horns) this.say('The horde takes your spare horns', '#ff6b81');
+    this.crystals = 0;
     const a = this.actor = { x: Phaser.Math.Clamp(this.sim.ball.x, 45, 420), y: FIELD.hordeY + 5, pose: 'leap', dir: 1 };
     this.tweens.add({ targets: this, surge: 1, duration: 160, ease: 'Quad.easeOut' });
     this.cameras.main.shake(260, 0.006);
@@ -326,12 +463,12 @@ export class GameScene extends Phaser.Scene {
 
   gameOver() {
     sfx.gameOver();
-    const line = this.highest === 0 ? 'You never left Hell.' : `You climbed as high as ${this.tables[this.highest].name}.`;
+    const line = this.highest === 0 ? 'You never left the Inferno.' : `You climbed as high as ${this.tables[this.highest].name}.`;
     this.finish('THE HORDE KEEPS YOU', line, '#ff6b81');
   }
 
   /** End of the run, won or lost. */
-  finish(title, line, color, again = 'try again') {
+  finish(title, line, color, again = 'try again', next = () => this.scene.restart()) {
     this.isOver = true;
     this.actor = GONE;
     const cx = VIEW_W / 2;
@@ -346,7 +483,7 @@ export class GameScene extends Phaser.Scene {
       targets: overlay,
       alpha: 1,
       duration: 500,
-      onComplete: () => onSpaceTap(this, () => this.scene.restart()),
+      onComplete: () => onSpaceTap(this, next),
     });
   }
 
@@ -380,3 +517,4 @@ export class GameScene extends Phaser.Scene {
     else drawCurled(g, b.x, y, PHYS.ballR, color, this.spin);
   }
 }
+

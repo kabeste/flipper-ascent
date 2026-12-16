@@ -25,45 +25,53 @@ const MARKS = {
   Space: { color: COLORS.platform, draw: (g, x, y) => launch(g, x, y) },
   KeyP: { color: SOFT, draw: (g, x, y) => pause(g, x, y) },
   KeyM: { color: SOFT, draw: (g, x, y) => mute(g, x, y) },
+  Enter: { color: 0x7fe8ff, draw: (g, x, y) => hourglass(g, x, y) }, // slow time, with an hourglass item worn
 };
 
-/** Opened over the Title or Game scene, which waits underneath until it's closed. */
+export const KEYBOARD_H = 5 * U - GAP;
+
+/** Draws the keyboard, centred across the screen with its top row at y0. */
+export function drawKeyboard(scene, y0) {
+  const width = 15 * U;
+  const x0 = (VIEW_W - width) / 2;
+  const g = scene.add.graphics();
+  g.fillStyle(0x07040d, 1).fillRoundedRect(x0 - 10, y0 - 10, width + 20 - GAP, KEYBOARD_H + 20, 10);
+  g.lineStyle(2, COLORS.hudLine, 1).strokeRoundedRect(x0 - 10, y0 - 10, width + 20 - GAP, KEYBOARD_H + 20, 10);
+
+  const labels = new Map();
+  ROWS.forEach((row, r) => {
+    let x = x0;
+    for (const [code, label, size = 1] of row) {
+      const w = size * U - GAP;
+      const h = U - GAP;
+      const y = y0 + r * U;
+      const mark = MARKS[code];
+      g.fillStyle(mark ? mark.color : 0x1a1226, mark ? 0.18 : 1).fillRoundedRect(x, y, w, h, 4);
+      g.lineStyle(mark ? 2 : 1, mark ? mark.color : 0x3a2a55, 1).strokeRoundedRect(x, y, w, h, 4);
+      if (mark) mark.draw(g, x + w / 2, y + h / 2);
+      // Marked keys keep a small label in the corner; the rest are dim and centred.
+      const t = scene.add.text(mark ? x + 4 : x + w / 2, mark ? y + 2 : y + h / 2, label,
+        { fontFamily: FONT, fontSize: mark ? '9px' : '12px', color: mark ? '#e9dcff' : '#5a4a78' })
+        .setOrigin(mark ? 0 : 0.5, mark ? 0 : 0.5);
+      labels.set(code, t);
+      x += size * U;
+    }
+  });
+  navigator.keyboard?.getLayoutMap?.()
+    .then((map) => map.forEach((key, code) => labels.get(code)?.setText(key.toUpperCase())))
+    .catch(() => {}); // not allowed here: keep the US labels
+}
+
+/** Opened over the Game scene from the HUD icon, which waits underneath until it's closed. */
 export class KeysScene extends Phaser.Scene {
   constructor() {
     super('Keys');
   }
 
   create({ from }) {
-    const width = 15 * U;
-    const x0 = (VIEW_W - width) / 2;
-    const y0 = VIEW_H / 2 - 80;
     this.add.rectangle(VIEW_W / 2, VIEW_H / 2, VIEW_W, VIEW_H, COLORS.bg, 0.88).setInteractive();
-    const g = this.add.graphics();
-    g.fillStyle(0x07040d, 1).fillRoundedRect(x0 - 10, y0 - 10, width + 20 - GAP, 5 * U + 20 - GAP, 10);
-    g.lineStyle(2, COLORS.hudLine, 1).strokeRoundedRect(x0 - 10, y0 - 10, width + 20 - GAP, 5 * U + 20 - GAP, 10);
-
-    const labels = new Map();
-    ROWS.forEach((row, r) => {
-      let x = x0;
-      for (const [code, label, size = 1] of row) {
-        const w = size * U - GAP;
-        const h = U - GAP;
-        const y = y0 + r * U;
-        const mark = MARKS[code];
-        g.fillStyle(mark ? mark.color : 0x1a1226, mark ? 0.18 : 1).fillRoundedRect(x, y, w, h, 4);
-        g.lineStyle(mark ? 2 : 1, mark ? mark.color : 0x3a2a55, 1).strokeRoundedRect(x, y, w, h, 4);
-        if (mark) mark.draw(g, x + w / 2, y + h / 2);
-        // Marked keys keep a small label in the corner; the rest are dim and centred.
-        const t = this.add.text(mark ? x + 4 : x + w / 2, mark ? y + 2 : y + h / 2, label,
-          { fontFamily: FONT, fontSize: mark ? '9px' : '12px', color: mark ? '#e9dcff' : '#5a4a78' })
-          .setOrigin(mark ? 0 : 0.5, mark ? 0 : 0.5);
-        labels.set(code, t);
-        x += size * U;
-      }
-    });
-    navigator.keyboard?.getLayoutMap?.()
-      .then((map) => map.forEach((key, code) => labels.get(code)?.setText(key.toUpperCase())))
-      .catch(() => {}); // not allowed here: keep the US labels
+    const y0 = VIEW_H / 2 - 80;
+    drawKeyboard(this, y0);
 
     this.add.text(VIEW_W / 2, y0 + 5 * U + 40, 'click or press any key to close',
       { fontFamily: FONT, fontSize: '14px', color: '#8a78a8' }).setOrigin(0.5);
@@ -109,6 +117,12 @@ function launch(g, x, y) {
   g.fillRect(x - 12, y + 7, 24, 4);
   g.fillRect(x - 2, y - 4, 4, 11);
   g.fillTriangle(x, y - 12, x - 7, y - 3, x + 7, y - 3);
+}
+
+function hourglass(g, x, y) {
+  g.fillStyle(0x7fe8ff, 1);
+  g.fillTriangle(x - 6, y - 8, x + 6, y - 8, x, y);
+  g.fillTriangle(x - 6, y + 8, x + 6, y + 8, x, y);
 }
 
 function pause(g, x, y) {

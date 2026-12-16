@@ -19,6 +19,8 @@ export class Sim {
     ].map((f) => ({ ...f, angle: FLIPPER.restAngle, tvx: 0, tvy: 0, tip: tipOf(f, FLIPPER.restAngle) }));
     this.door = table.door ? { angle: table.door.closed, spin: 0, isOpen: false, timer: 0 } : null;
     this.targets = (table.targets || []).map(() => ({ up: true, timer: 0 }));
+    this.crystal = table.crystal ? { ...table.crystal, taken: false } : null; // one per table, once per run
+    this.maxJumps = 1; // air-jumps per airtime; worn items can raise it
     this.arrive();
   }
 
@@ -35,7 +37,7 @@ export class Sim {
   }
 
   spawn({ x, y, vx = 0, vy = 0, canJump = false, save = 0 }) {
-    this.ball = { x, y, vx, vy, r: PHYS.ballR, canJump, sinceFlipper: 1, uncurl: 0, still: 0 };
+    this.ball = { x, y, vx, vy, r: PHYS.ballR, canJump, spareJumps: canJump ? this.maxJumps - 1 : 0, sinceFlipper: 1, uncurl: 0, still: 0 };
     this.save = save;
     this.active = true;
   }
@@ -51,7 +53,7 @@ export class Sim {
   launch(charge) {
     if (!this.readyToLaunch) return false;
     this.ball.vy = -(PHYS.launchMin + (PHYS.launchMax - PHYS.launchMin) * charge);
-    this.ball.canJump = true;
+    this.recharge(this.ball);
     this.emit('launch', charge);
     return true;
   }
@@ -62,11 +64,18 @@ export class Sim {
     if (!this.active || this.inLane || !b.canJump || b.sinceFlipper < AIRBORNE) return false;
     b.vx = dir * Math.max(JUMP.side, dir * b.vx + JUMP.boost);
     b.vy = Math.min(b.vy, -JUMP.up);
-    b.canJump = false;
+    if (b.spareJumps > 0) b.spareJumps -= 1;
+    else b.canJump = false;
     b.uncurl = JUMP.uncurl;
     b.jumpDir = dir;
     this.emit('jump', dir);
     return true;
+  }
+
+  /** Flippers, bumpers and slingshots give back every air-jump. */
+  recharge(b) {
+    b.canJump = true;
+    b.spareJumps = this.maxJumps - 1;
   }
 
   emit(type, value) {
@@ -191,6 +200,12 @@ export class Sim {
       if (hit > 0 && !this.door.isOpen) this.setDoor(true);
     }
 
+    const k = this.crystal;
+    if (k && !k.taken && Math.hypot(b.x - k.x, b.y - k.y) < k.r + b.r) {
+      k.taken = true;
+      this.emit('crystal');
+    }
+
     // Drop targets stand in vertical columns. Uncurled, the demon is taller than the ball,
     // so it reaches further up and down a column than the ball does.
     const reach = b.uncurl > 0 ? this.table.jumpReach ?? 0 : 0; // jumpReach is for vertical targets only
@@ -219,7 +234,7 @@ export class Sim {
       if (hit > 60 && side > 0) {
         b.vx += s.nx * PHYS.slingKick;
         b.vy += s.ny * PHYS.slingKick;
-        b.canJump = true;
+        this.recharge(b);
         this.emit('sling', i);
       }
     });
@@ -228,7 +243,7 @@ export class Sim {
       const hit = collideCapsule(b, f.pivot.x, f.pivot.y, f.tip.x, f.tip.y, FLIPPER.r0, FLIPPER.r1, 0.25,
         (t) => ({ x: f.tvx * t, y: f.tvy * t }));
       if (hit > 0) {
-        b.canJump = true;
+        this.recharge(b);
         b.sinceFlipper = 0;
         this.save = 0;
       }
@@ -236,7 +251,7 @@ export class Sim {
 
     bumpers.forEach((c, i) => {
       if (collideCircle(b, c.x, c.y, c.r, 0.9, PHYS.bumperKick) > 0) {
-        b.canJump = true;
+        this.recharge(b);
         this.emit('bumper', i);
       }
     });

@@ -12,17 +12,17 @@ Flip, aim for the platform at the top of the table, air-jump to correct the shot
 - **Arriving:** you pop up the side drain on the same side you left the table below. For 6 seconds after arriving, until you touch a flipper, a drain sends you back up the drain once (ball save).
 
 ## Goal
-Climb 7 stacked tables: **Hell → 2 generated → Purgatory → 2 generated → Heaven's Gate**. Get through the gate at the top of the last one: the demon gets a halo and wings, turns light blue, floats away, and you win.
+Climb 7 stacked tables: **The Inferno → 2 generated → Mortal Realm → 2 generated → The Firmament**. Get through the gate at the top of the last one: the demon gets a halo and wings, turns light blue, floats away, and you win.
 
 ## Tables
-- **Hell** (hand-made): launch lane on the right, 3 bumpers, exit platform on the right. Teaches the air-jump.
-- **Purgatory** (hand-made): side drains and a centre drain, exit on the left behind a door that opens when hit and shuts again after 60 s.
-- **Heaven's Gate** (hand-made): side and centre drains, 3 bumpers, the gate in the middle walled in by two columns of two drop targets. One target down lets the ball in; a jump needs both in a column down. Targets reset after 30 s.
-- **Generated tables:** a new set every run, built from a seed. Side and centre drains, an exit platform on the left or right, up to 3 bumpers and sometimes one bank of 4 drop targets; about 1 in 20 has no obstacles. Everything keeps at least 2 ball widths from everything else. Only seeds the simulated players found fair ship (`tools/vet.js` writes `src/seeds.js`): 20–45% of bot balls escape the two below Purgatory, 10–20% the two above it.
+- **The Inferno** (hand-made): launch lane on the right, 3 bumpers, exit platform on the right. Teaches the air-jump.
+- **Mortal Realm** (hand-made): side drains and a centre drain, exit on the left behind a door that opens when hit and shuts again after 60 s.
+- **The Firmament** (hand-made): side and centre drains, 3 bumpers, the gate in the middle walled in by two columns of two drop targets. One target down lets the ball in; a jump needs both in a column down. Targets reset after 30 s.
+- **Generated tables:** a new set every run, built from a seed. Side and centre drains, an exit platform on the left or right, up to 3 bumpers and sometimes one bank of 4 drop targets; about 1 in 20 has no obstacles. Everything keeps at least 2 ball widths from everything else. Only seeds the simulated players found fair ship (`tools/vet.js` writes `src/seeds.js`): 20–45% of bot balls escape the two below Mortal Realm, 10–20% the two above it.
 - **Difficulty:** beaten on the first try in playtesting. Fine for a jam game; harder seed bands are the first lever if it needs more bite.
 
 ## Losing
-- Drain from any table above Hell: fall through the ceiling hatch of the table below and climb it again. No life lost, and no air-jump until a flipper, bumper or slingshot recharges it.
+- Drain from any table above the Inferno: fall through the ceiling hatch of the table below and climb it again. No life lost, and no air-jump until a flipper, bumper or slingshot recharges it.
 - Drain from table 1: land in the horde and lose a life. With lives left, you crawl out into the launcher (automatic scene).
 - 3 lives. Lose the third and it's game over; restart from the bottom.
 
@@ -32,13 +32,14 @@ Climb 7 stacked tables: **Hell → 2 generated → Purgatory → 2 generated →
 | Left / right flipper | Z / `/` (backup: left / right arrows) |
 | Air-jump left / right | X / `.` |
 | Launch | Space (hold and release) |
+| Slow time (with an hourglass item) | Enter |
 | Pause / mute | P / M |
 
 Keys go by position on the keyboard, not the character they type, so the controls work on any layout. Block browser defaults: Space scrolls the page, `/` opens Firefox quick search. Losing keyboard focus releases every key and pauses.
 
 ## On screen
 - One whole table fills a portrait playfield. The camera is fixed and slides up or down between tables.
-- Slim HUD: lives, current table, and a keyboard icon. No written controls anywhere: the icon (also on the title screen) opens a drawn keyboard with the game's keys marked by icons, and pauses the game underneath.
+- Slim HUD: lives, current table, soul crystals, worn items, and a keyboard icon. No written controls anywhere: the title screen shows a drawn keyboard with the game's keys marked by icons, and the HUD icon opens the same keyboard over the paused game.
 - **Look:** occult and mysterious, never cartoonish. Acid purple, crimson and teal on near-black; heavy ink lines, gothic arches, halos, VHS grain.
 - **Readability rule:** backdrops stay dim, anything you can hit is bright. Never lose the ball.
 - **Art:** recolored public-domain Doré *Divine Comedy* engravings or generated art for backdrops; table parts are glowing shapes drawn in code. The demon, horde and angel are drawn in code for now; pixel-art animations may replace them later.
@@ -55,12 +56,29 @@ Keys go by position on the keyboard, not the character they type, so the control
 Finish one before starting the next. The game must be shippable after each.
 
 1. **Bats** on tables 2 and 3: fixed flight paths, no AI. A hit knocks you out of the air and cancels your jump.
-2. **Locked exits:** hit a set of targets to open the top platform. Done in spirit: Purgatory's door and Heaven's Gate's drop targets.
-3. **Pick-ups:** collectable souls, counted on the HUD.
-4. **Power-ups:** two at most, such as an extra air-jump or a drain shield.
+2. **Locked exits:** hit a set of targets to open the top platform. Done in spirit: Mortal Realm's door and the Firmament's drop targets.
+3. **Pick-ups:** done. One soul crystal per table, placed at random at least one ball width from walls and obstacles, once per run, counted on the HUD. The horde eats every crystal you carry when it catches you.
+4. **Power-ups:** done, as worn items (below).
 5. **Missions:** one per table, built on the locked-exit targets.
-6. **Shop:** one screen between tables; spend souls on the existing power-ups.
+6. **Shop:** done. A screen on the way up out of the Inferno and out of Mortal Realm (below).
 7. **Multiball:** one table only. Extra balls vanish when drained; only the last ball can fall or climb.
+
+## Shops and items
+- **Shops:** The Brimstone Bazaar after the Inferno (every item costs 1 crystal) and The Pale Pawnshop after Mortal Realm (1–3 crystals). 3 items each, chosen at the start of the run and the same on every visit. A card you bought stays, faded under SOLD OUT; one you're wearing shows OWNED; neither can be bought. A shop with nothing left you could buy is skipped. You stop on the way up; a fall skips the shop, and you can stop again on the next climb past it.
+- **Slots:** head and legs. Buying for a full slot replaces what's there, and the shop asks first.
+- **Items** (placeholders, to be refined):
+
+| Item | Slot | Cost | Effect |
+|---|---|---|---|
+| Cracked Halo | Head | 1 | Saves one drain, then shatters |
+| Gilded Halo | Head | 3 | Saves one drain on every table you enter, even after a fall |
+| Spare Horns | Head | 2 | The horde takes these instead of a life |
+| Springheel Shorts | Legs | 1 | Two air-jumps between touches |
+| Hourglass Shorts | Legs | 1 | Enter slows time for 3 s, once |
+| Timeless Trousers | Legs | 3 | Enter slows time for 3 s, once on every table you enter |
+
+- A saved drain pops you back up where you entered that table (back into the launcher in the Inferno).
+- **The Brink of Heaven:** after the Firmament, if you have crystals left, a last shop offers one item at each price (1, 2 and 3). Cast one down into the Inferno and the next climber starts wearing it; the title screen says which. It's kept in the browser until the next run takes it. With no crystals left, the win screen shows instead. Either way the run ends on the title screen.
 
 ## Out of scope
 Generated tables beyond the 4 in a run, free ground movement, enemy AI, a rising horde, scrolling camera, score and leaderboards, story scenes, bosses, mobile, gamepad, key remapping, original soundtrack. See [LATER.md](LATER.md).

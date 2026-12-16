@@ -44,7 +44,7 @@ export function generateLayout(seed) {
   wall(m(hatch[0]), F.top, m(hatch[1]), F.top, { oneWay: true, nx: 0, ny: 1 });
   wall(m(hatch[1]), F.top, m(F.right - CORNER), F.top);
   wall(m(shaft), -20, m(shaft), 250);
-  // The exit alcove, as in Purgatory: a ramp under the shaft, a sloped underside and roof, and a lip.
+  // The exit alcove, as in Mortal Realm: a ramp under the shaft, a sloped underside and roof, and a lip.
   wall(m(F.left), 345, m(shaft), 300);
   wall(m(shaft), 300, m(open), 258);
   wall(m(shaft), 104, m(open + 4), 154);
@@ -106,7 +106,7 @@ export function generatedTable(seed, tier, entry) {
 }
 
 /** Clear space between two capsules (circles are capsules with both ends together). */
-function capsuleGap(a, b) {
+export function capsuleGap(a, b) {
   return segmentDistance(a, b) - a.r - b.r;
 }
 

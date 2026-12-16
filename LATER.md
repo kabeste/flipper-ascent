@@ -10,6 +10,10 @@ Cut from the 5-day jam. Don't build these this week. Any stretch goal in [SPEC.m
 - Story scenes and dialogue
 - Boss fights
 
+## Progression
+- Further runs as other demons, each with its own handicap
+- More items and slots, and refined names, looks and effects for the current ones
+
 ## Movement
 - Free ground movement: rolling and walking around the table, with flippers at certain spots (the full Yoku's Island Express / Sonic hybrid)
 - Player-controlled walking on the top platforms

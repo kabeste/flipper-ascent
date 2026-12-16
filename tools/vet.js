@@ -7,7 +7,7 @@ import { entryFrom } from '../src/tables.js';
 import { playBall, reseed } from './bot.js';
 
 // Escape rates (flippers-only bot, worst entry side) wanted for each tier. Hell is about
-// 50%, Purgatory 8%, Heaven's Gate 14%, so the first stretch eases you from one to the other.
+// 50%, Mortal Realm 8%, the Firmament 14%, so the first stretch eases you from one to the other.
 const BANDS = [[0.2, 0.45], [0.1, 0.195]]; // disjoint, so no seed is in both
 const MAX_FLUKES = 0.05; // got out before the player touched a flipper
 const EMPTY_SHARE = 0.05; // tables with no obstacles at all should be rare

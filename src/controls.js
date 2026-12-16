@@ -6,6 +6,7 @@ const BINDINGS = {
   right: ['Slash', 'ArrowRight'],
   jumpLeft: ['KeyX'],
   jumpRight: ['Period'],
+  slow: ['Enter', 'NumpadEnter'], // only does something while wearing an hourglass item
 };
 const ACTION = Object.fromEntries(Object.entries(BINDINGS).flatMap(([action, codes]) => codes.map((c) => [c, action])));
 

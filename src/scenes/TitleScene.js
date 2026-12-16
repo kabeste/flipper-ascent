@@ -43,7 +43,7 @@ export class TitleScene extends Phaser.Scene {
     this.tweens.add({ targets: start, alpha: 0.35, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
 
     this.gfx = this.add.graphics();
-    this.horde = hordeSprites(this, 28);
+    this.horde = hordeSprites(this, { x0: 0, width: VIEW_W, rows: 4 });
     this.input.keyboard.on('keydown', unlockAudio);
     onSpaceTap(this, () => this.scene.start('Game'));
   }

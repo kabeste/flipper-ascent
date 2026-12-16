@@ -1,6 +1,7 @@
 // Draws one table: the fixed parts once, and the moving parts every frame.
 import { COLORS, FIELD, FLIPPER, PHYS } from './constants.js';
 import { ART_SCALE, addSprite, artFor, faceLeft, spec } from './art.js';
+import { exitSide } from './tables.js';
 
 export const PLUNGER_TRAVEL = 45;
 const DOOR_WARNING = 5; // seconds of blinking before the door shuts
@@ -23,7 +24,8 @@ export class TableView {
     // Sprites from the art list where there are any (src/art.js); code drawings where not.
     const art = this.table.art;
     const floor = artFor('table', art);
-    if (floor) addSprite(scene, floor, 0, offsetY);
+    // The floor art has its rounded corner top left; mirror it where the table's is top right.
+    if (floor) addSprite(scene, floor, FIELD.left, FIELD.top + offsetY).setFlipX(exitSide(this.table) === 'left');
     this.drawFixed(scene.add.graphics({ y: offsetY }));
     this.gfx = scene.add.graphics({ y: offsetY });
     const bumper = artFor('bumper', art);

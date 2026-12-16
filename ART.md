@@ -15,17 +15,18 @@ drawing comes back. The full list, with exact sizes, is `ART` in `src/art.js`.
 - **Origin:** the point that sits on the object's position. The middle of the frame unless the
   table says otherwise.
 - **Per table:** `bumper@inferno.png` is used in the Inferno only; `bumper.png` everywhere
-  else. Table keys: `inferno`, `lower` (the two generated tables below Mortal Realm),
-  `mortal-realm`, `upper` (the two above it), `firmament`. Any sprite can have per-table
-  versions. The `lower` tables use the Inferno's versions unless they have their own
-  (`SHARES` in `src/art.js`), so `bumper@inferno.png` dresses the Inferno and both tables above it.
+  else. Table keys: `inferno`, `lower` (the first generated table above the Inferno),
+  `lower-top` (the generated table just below Mortal Realm), `mortal-realm`, `upper` (the two
+  above it), `firmament`. Any sprite can have per-table versions. Tables with nothing of their
+  own borrow (`SHARES` in `src/art.js`): `lower-top` from `lower`, and `lower` from `inferno`, so
+  `bumper@inferno.png` dresses all three lower tables.
 - A PNG whose name isn't on the list is ignored, with a warning in the browser console.
 
 ## The list
 
 | Key | Frame (art px) | Frames | Origin | What it is |
 |---|---|---|---|---|
-| `table` | 540 × 960 | 1 | top left | The floor of a whole table, behind everything. The walls are still drawn on top, so leave them out. Usually per table: `table@inferno.png`. |
+| `table` | 500 × 940 | 1 | top left, at the walls' corner (20, 20) | The floor of a table, behind everything: the playfield inside the side walls, down to the foot. Leave the rounded top-left corner (radius 200) clear; the game mirrors the image on tables whose rounded corner is top right. Walls are drawn on top. Usually per table: `table@inferno.png`. |
 | `bumper` | 64 × 64 | 4, 8 fps, loops | middle | The round part should be 50 px across; glow and flames can spill over. Swells and flashes when hit. |
 | `flipper` | 96 × 32 | 1 | 14, 16 (the pivot) | The left flipper lying flat, pointing right from its pivot. In play it is 88 × 22 px. |
 | `crystal` | 24 × 32 | 4, 8 fps, loops | middle | A soul crystal; the game bobs it up and down. |
@@ -34,7 +35,7 @@ drawing comes back. The full list, with exact sizes, is `ART` in `src/art.js`.
 | `demon-walk` | 24 × 36 | 4, 10 fps, loops | 12, 9 | Walking right along a platform. Feet on row 34: the game holds a standing demon's position 26 px above the floor. |
 | `demon-stand` | 24 × 36 | 1 | 12, 9 | Standing, facing right, lined up with `demon-walk`. |
 | `angel` | 48 × 60 | 4, 9 fps, loops | 33, 24 | The redeemed demon: light blue, big white wings, halo, flapping. Origin lined up with `demon-stand`'s so the head doesn't jump. |
-| `horde` | 32 × 112 | 4, 6 fps, loops | 16, 8 (top of the head) | One member of the horde, body running down out of sight. They stand 16 px apart, bobbing out of step. The grabbing arms are still drawn in code. |
+| `horde` | 28 × 28 | any, loops | middle | One head in the horde's pile, curled up like the demon. Without it, the pile uses `demon-ball`. Heads sit 20 px apart in rows 12 px apart (3 rows in play, 4 on the title screen), darkened with depth, each bobbing, swaying and turning on its own. The grabbing arms are still drawn in code. |
 
 To add a new kind of sprite, add it to `ART` in `src/art.js` and draw it where the game draws
 that thing now.
@@ -42,6 +43,13 @@ that thing now.
 ## What's in there now
 
 - `bumper@inferno.png`: the brazier, 64 × 64 (drawn by `art/pixel/brazier.mjs`).
+- `table@lower-top.png`: a dark carved-stone crypt wall for the floor just below Mortal Realm: a
+  mitred saint in an arched niche between winged gargoyles, a blank plaque, then plain stone that
+  warms toward the bottom.
+- `table@inferno.png`: the plain stone from the foot of that wall, tiled up the Inferno and the
+  first lower table, with the fire glow only at the bottom, round the flippers.
+- Both come from three PixelLab bands (`art/pixel/inferno-table/`), stacked or tiled, toned down
+  and cut to the playfield by `art/pixel/inferno-table.mjs`; rerun it after swapping a band.
 - `demon-ball.png`, `demon-stand.png`, `demon-walk.png`, `demon-leap.png`, `angel.png`: a chibi demon
   with a big round head, made with PixelLab (pixellab.ai) as one side-view character ("Chibi demon
   40") with an "Angel big wings" state. The ball is its front view's head, cut out; walk, leap and

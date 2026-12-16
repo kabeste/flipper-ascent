@@ -13,7 +13,7 @@ import Phaser from 'phaser';
 export const ART_SCALE = 1;
 
 /** The table keys a sprite can be specialised for: bumper@inferno, table@upper, ... */
-export const TABLE_ART = ['inferno', 'lower', 'mortal-realm', 'upper', 'firmament'];
+export const TABLE_ART = ['inferno', 'lower', 'lower-top', 'mortal-realm', 'upper', 'firmament'];
 
 /*
  * Each entry: w x h is one frame in art pixels (drawn at ART_SCALE). frames > 1 means a sprite
@@ -24,7 +24,7 @@ export const TABLE_ART = ['inferno', 'lower', 'mortal-realm', 'upper', 'firmamen
  */
 export const ART = {
   // The table
-  table: { w: 540, h: 960, origin: [0, 0], note: 'The floor of a whole table, behind everything. Walls are still drawn on top, so leave them out.' },
+  table: { w: 500, h: 940, origin: [0, 0], note: 'The floor of a table, behind everything: the playfield from the walls\' top left (20, 20) down to the foot. Leave the rounded top-left corner clear; the game mirrors it for tables whose rounded corner is on the right. Walls are drawn on top.' },
   bumper: { w: 64, h: 64, frames: 4, fps: 8, note: 'A bumper. The round part should be 50 px across, the bumper in play; glow and flames can spill over.' },
   flipper: { w: 96, h: 32, origin: [14, 16], note: 'The left flipper, lying flat and pointing right, pivot at the origin. The right one is this, mirrored. In play it is 88 x 22 px.' },
   crystal: { w: 24, h: 32, frames: 4, fps: 8, note: 'A soul crystal, bobbing in place. About 18 x 24 px of crystal.' },
@@ -40,7 +40,7 @@ export const ART = {
   angel: { w: 48, h: 60, frames: 4, fps: 9, origin: [33, 24], note: 'The redeemed demon, light blue with big white wings and a halo, flapping. Faces right; floats up off the top of the screen. Origin lined up with demon-stand\'s, so the head stays put.' },
 
   // The horde
-  horde: { w: 32, h: 112, frames: 4, fps: 6, origin: [16, 8], note: 'One member of the horde: head and horns at the top, body running down out of sight. 25 of them stand side by side, 16 px apart in play, bobbing out of step; the arms that grab you are still drawn in code.' },
+  horde: { w: 28, h: 28, note: 'One head in the horde\'s pile, curled up like the demon. Without it the pile uses demon-ball. Rows of heads 20 px apart, darker with depth, each churning on its own; the arms that grab you are still drawn in code.' },
 };
 
 const sheets = import.meta.glob('../assets/sprites/*.png', { eager: true, query: '?url', import: 'default' });
@@ -84,8 +84,8 @@ export function artFor(base, tableArt) {
   return present.has(base) ? base : null;
 }
 
-/** Tables with no art of their own borrow from these: the lower tables dress like the Inferno. */
-const SHARES = { lower: 'inferno' };
+/** Tables with no art of their own borrow from these: the floor below Mortal Realm, then the other lower tables, dress like the Inferno. */
+const SHARES = { 'lower-top': 'lower', lower: 'inferno' };
 
 /** A sprite for `key`, scaled and anchored as the art list says, playing its animation. */
 export function addSprite(scene, key, x = 0, y = 0, { startFrame = 0 } = {}) {

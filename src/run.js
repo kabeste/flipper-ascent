@@ -25,6 +25,7 @@ export function buildRun(seed = Math.floor(Math.random() * 2 ** 32)) {
     }
   };
   generated(0);
+  tables[tables.length - 1].art = 'lower-top'; // the floor just below Mortal Realm dresses differently
   next(purgatory);
   generated(1);
   next(heavensGate);

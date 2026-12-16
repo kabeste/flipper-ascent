@@ -6,8 +6,11 @@
 // bumper@inferno.png is used in the Inferno, bumper.png everywhere else. See ART.md.
 import Phaser from 'phaser';
 
-/** How many screen pixels each art pixel covers. Whole numbers keep pixel art crisp. */
-export const ART_SCALE = 2;
+/**
+ * How many screen pixels each art pixel covers. Everything is drawn at 1, so all the art shares
+ * one pixel size. Keep it a whole number: anything else blurs pixel art.
+ */
+export const ART_SCALE = 1;
 
 /** The table keys a sprite can be specialised for: bumper@inferno, table@upper, ... */
 export const TABLE_ART = ['inferno', 'lower', 'mortal-realm', 'upper', 'firmament'];
@@ -16,24 +19,28 @@ export const TABLE_ART = ['inferno', 'lower', 'mortal-realm', 'upper', 'firmamen
  * Each entry: w x h is one frame in art pixels (drawn at ART_SCALE). frames > 1 means a sprite
  * sheet with the frames side by side, played at fps (loop: false plays once). origin is the
  * point, in art pixels from the frame's top left, that sits on the game's position for it.
- * Default: the middle.
+ * Default: the middle. An entry's `scale` overrides ART_SCALE for that sprite, but mixed
+ * pixel sizes look patchy, so use it only as a stopgap.
  */
 export const ART = {
   // The table
-  table: { w: 270, h: 480, origin: [0, 0], note: 'The floor of a whole table, behind everything. Walls are still drawn on top, so leave them out.' },
-  bumper: { w: 32, h: 32, frames: 4, fps: 8, note: 'A bumper. The round part should be 25 art px across (50 px in play); glow and flames can spill over.' },
-  flipper: { w: 48, h: 16, origin: [7, 8], note: 'The left flipper, lying flat and pointing right, pivot at the origin. The right one is this, mirrored. In play it is 88 x 22 px.' },
-  crystal: { w: 12, h: 16, frames: 4, fps: 8, note: 'A soul crystal, bobbing in place. About 9 x 12 art px of crystal.' },
+  table: { w: 540, h: 960, origin: [0, 0], note: 'The floor of a whole table, behind everything. Walls are still drawn on top, so leave them out.' },
+  bumper: { w: 64, h: 64, frames: 4, fps: 8, note: 'A bumper. The round part should be 50 px across, the bumper in play; glow and flames can spill over.' },
+  flipper: { w: 96, h: 32, origin: [14, 16], note: 'The left flipper, lying flat and pointing right, pivot at the origin. The right one is this, mirrored. In play it is 88 x 22 px.' },
+  crystal: { w: 24, h: 32, frames: 4, fps: 8, note: 'A soul crystal, bobbing in place. About 18 x 24 px of crystal.' },
 
   // The demon
-  'demon-ball': { w: 18, h: 18, note: 'Curled into a ball, upright: the game spins it as it rolls. The ball is 13 art px across; horns can stick out. Turns grey (tinted) when its jump is spent.' },
-  'demon-leap': { w: 24, h: 32, note: 'Uncurled mid air-jump, leaping to the right (mirrored for left). Origin at the middle of the body.' },
-  'demon-walk': { w: 24, h: 32, frames: 4, fps: 10, note: 'Walking to the right along a platform (mirrored for left).' },
-  'demon-stand': { w: 24, h: 32, note: 'Standing, facing right. Used for the moment before walking off and for climbing out of the horde.' },
-  angel: { w: 40, h: 40, frames: 4, fps: 9, note: 'The redeemed demon, light blue with wings and a halo, flapping. Faces right; floats up off the top of the screen.' },
+  // The head is the ball: 26 px across, the
+  // physics ball's size. Walk and stand put their feet on the bottom row: the game holds a
+  // standing demon's position 26 px above the floor, so their origin sits in the head.
+  'demon-ball': { w: 28, h: 28, note: 'Curled up: only the round head shows, face on, horns up. 26 px across, the size of the physics ball; the game spins it as it rolls. Turns grey when its jump is spent.' },
+  'demon-leap': { w: 32, h: 32, origin: [19, 15], note: 'Uncurled mid air-jump, diving to the right (mirrored for left), body trailing behind. Origin at the middle of the head, where the ball was.' },
+  'demon-walk': { w: 24, h: 36, frames: 4, fps: 10, origin: [12, 9], note: 'Walking to the right along a platform (mirrored for left). Feet on row 34, the last but one: 26 px below the origin.' },
+  'demon-stand': { w: 24, h: 36, origin: [12, 9], note: 'Standing, facing right, lined up with demon-walk. Used for the moment before walking off and for climbing out of the horde.' },
+  angel: { w: 48, h: 60, frames: 4, fps: 9, origin: [33, 24], note: 'The redeemed demon, light blue with big white wings and a halo, flapping. Faces right; floats up off the top of the screen. Origin lined up with demon-stand\'s, so the head stays put.' },
 
   // The horde
-  horde: { w: 16, h: 56, frames: 4, fps: 6, origin: [8, 4], note: 'One member of the horde: head and horns at the top, body running down out of sight. 25 of them stand side by side, 16 px apart in play, bobbing out of step; the arms that grab you are still drawn in code.' },
+  horde: { w: 32, h: 112, frames: 4, fps: 6, origin: [16, 8], note: 'One member of the horde: head and horns at the top, body running down out of sight. 25 of them stand side by side, 16 px apart in play, bobbing out of step; the arms that grab you are still drawn in code.' },
 };
 
 const sheets = import.meta.glob('../assets/sprites/*.png', { eager: true, query: '?url', import: 'default' });
@@ -73,15 +80,18 @@ export function setUpArt(scene) {
 
 /** The key to use for `base` on a table: its own version if there is one, else the shared one. */
 export function artFor(base, tableArt) {
-  if (tableArt && present.has(`${base}@${tableArt}`)) return `${base}@${tableArt}`;
+  for (let t = tableArt; t; t = SHARES[t]) if (present.has(`${base}@${t}`)) return `${base}@${t}`;
   return present.has(base) ? base : null;
 }
+
+/** Tables with no art of their own borrow from these: the lower tables dress like the Inferno. */
+const SHARES = { lower: 'inferno' };
 
 /** A sprite for `key`, scaled and anchored as the art list says, playing its animation. */
 export function addSprite(scene, key, x = 0, y = 0, { startFrame = 0 } = {}) {
   const s = spec(key);
   const [ox, oy] = s.origin ?? [s.w / 2, s.h / 2];
-  const sprite = scene.add.sprite(x, y, key, 0).setOrigin(ox / s.w, oy / s.h).setScale(ART_SCALE);
+  const sprite = scene.add.sprite(x, y, key, 0).setOrigin(ox / s.w, oy / s.h).setScale(s.scale ?? ART_SCALE);
   if (scene.anims.exists(key)) sprite.play({ key, startFrame });
   return sprite;
 }

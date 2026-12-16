@@ -1,10 +1,14 @@
-// A test sprite: the Inferno's bumper as a 32x32 iron brazier with a 4-frame flame, placed
-// pixel by pixel. Writes a sprite sheet (128x32) and enlarged previews.
+// The Inferno's bumper: an iron brazier with a 4-frame flame, placed pixel by pixel. Drawn at
+// 64x64 and shown at 1x, the same pixel size as the demon. Writes a sprite sheet (256x64) and
+// enlarged previews.
 // node art/pixel/brazier.mjs
 import { writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 
-const S = 32;
+const S = 64;
+// The design was first drawn on a 32 px grid; K scales it up. The bowl comes out 50 px across,
+// the size of the bumper in play.
+const K = 1.78;
 const FRAMES = 4;
 
 // A small palette pulled from the mood board: blackened iron, old gold, coals and fire.
@@ -36,64 +40,71 @@ const noise = (x, y, k = 0) => {
 function frame(f) {
   const px = Array.from({ length: S }, () => Array(S).fill(null));
   const set = (x, y, c) => { if (x >= 0 && y >= 0 && x < S && y < S) px[y][x] = c; };
-  const cx = 15.5;
-  const cy = 17.5; // the bowl sits a little low, leaving room for the flame above it
+  const cx = S / 2 - 0.5;
+  const cy = cx + 2 * K; // the bowl sits a little low, leaving room for the flame above it
+  // From the old 32 px design's coordinates to this one's.
+  const X = (v) => cx + (v - 15.5) * K;
+  const Y = (v) => cy + (v - 17.5) * K;
 
   // The bowl, from the outside in. Lit from the top left.
+  const R = { outer: 14.2 * K, rim: 13.2 * K + 0.6, inner: 11.0 * K, wall: 10.0 * K + 0.4, coals: 8.4 * K };
   for (let y = 0; y < S; y++) {
     for (let x = 0; x < S; x++) {
       const dx = x - cx;
       const dy = y - cy;
       const d = Math.hypot(dx, dy);
       const light = (-dx - dy) / (d || 1); // 1 facing the light, -1 away
-      if (d > 14.2) continue;
-      if (d > 13.2) set(x, y, P.outline);
-      else if (d > 11.0) set(x, y, light > 0.45 ? P.gold2 : light > -0.35 ? P.gold1 : P.gold0); // gold rim
-      else if (d > 10.0) set(x, y, P.outline);
-      else if (d > 8.4) set(x, y, light < -0.2 ? P.iron2 : light < 0.5 ? P.iron1 : P.iron0); // inside wall: lit on the far side
+      if (d > R.outer) continue;
+      if (d > R.rim) set(x, y, P.outline);
+      else if (d > R.inner) {
+        // The gold rim, with a bright line along its lit edge.
+        const edge = d > R.rim - 1.2 && light > 0.2;
+        set(x, y, edge ? P.gold2 : light > 0.45 ? P.gold2 : light > -0.35 ? P.gold1 : P.gold0);
+      } else if (d > R.wall) set(x, y, P.outline);
+      else if (d > R.coals) set(x, y, light < -0.2 ? P.iron2 : light < 0.5 ? P.iron1 : P.iron0); // inside wall: lit on the far side
       else {
         // The coal bed: hotter in the middle, flickering a little each frame.
-        const heat = 1 - d / 8.4 + (noise(x, y) - 0.5) * 0.7 + (noise(x, y, f) - 0.5) * 0.25;
-        const lump = noise(x >> 1, y >> 1, 9) > 0.62; // darker lumps of coal
+        const heat = 1 - d / R.coals + (noise(x >> 1, y >> 1) - 0.5) * 0.7 + (noise(x, y, f) - 0.5) * 0.22;
+        const lump = noise(x >> 1, y >> 1, 9) > 0.64; // darker lumps of coal
         const c = lump ? (heat > 0.75 ? P.coal2 : P.coal0) : heat > 0.85 ? P.fire2 : heat > 0.6 ? P.fire1 : heat > 0.35 ? P.coal2 : P.coal1;
         set(x, y, c);
       }
     }
   }
-  // Rivets on the rim, eight of them.
+  // Rivets on the rim, eight of them: a dark stud with a glint.
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
-    const x = Math.round(cx + Math.cos(a) * 12.1);
-    const y = Math.round(cy + Math.sin(a) * 12.1);
-    set(x, y, P.gold0);
-    set(x - 1, y - 1, P.gold2);
+    const x = Math.round(cx + Math.cos(a) * 12.1 * K);
+    const y = Math.round(cy + Math.sin(a) * 12.1 * K);
+    set(x, y, P.gold0); set(x + 1, y, P.gold0); set(x, y + 1, P.gold0); set(x + 1, y + 1, P.outline);
+    set(x, y, P.gold2);
   }
 
   // The flame: three tongues rising from the coals, swaying with the frame. Drawn as nested
   // bands, outer and darker to inner and brighter.
   const phase = (f / FRAMES) * Math.PI * 2;
   const tongues = [
-    { x: 15.5, base: 18, top: 1 + Math.round(Math.sin(phase) * 1.2), w: 4.0, sway: 1.6, k: 0 },
-    { x: 11.5, base: 19, top: 7 + Math.round(Math.sin(phase + 2.1) * 1.5), w: 2.5, sway: 1.3, k: 1.7 },
-    { x: 19.5, base: 19, top: 6 + Math.round(Math.sin(phase + 4.2) * 1.5), w: 2.6, sway: 1.3, k: 3.1 },
+    { x: X(15.5), base: Y(18), top: Y(1 + Math.sin(phase) * 1.2), w: 4.0 * K, sway: 1.6 * K, k: 0 },
+    { x: X(11.5), base: Y(19), top: Y(7 + Math.sin(phase + 2.1) * 1.5), w: 2.5 * K, sway: 1.3 * K, k: 1.7 },
+    { x: X(19.5), base: Y(19), top: Y(6 + Math.sin(phase + 4.2) * 1.5), w: 2.6 * K, sway: 1.3 * K, k: 3.1 },
   ];
   const bands = [
     [1.0, P.fire0],
-    [0.78, P.fire1],
-    [0.52, P.fire2],
-    [0.28, P.fire3],
-    [0.1, P.fire4],
+    [0.8, P.fire1],
+    [0.56, P.fire2],
+    [0.32, P.fire3],
+    [0.13, P.fire4],
   ];
   for (const [scale, color] of bands) {
     for (const t of tongues) {
       const h = t.base - t.top;
-      for (let y = t.top; y <= t.base; y++) {
-        const u = (y - t.top) / h; // 0 at the tip, 1 at the base
+      for (let y = Math.floor(t.top); y <= Math.ceil(t.base); y++) {
+        const u = Math.max(0, (y - t.top) / h); // 0 at the tip, 1 at the base
         // A teardrop: thin at the tip, widest two thirds down, narrowing into the coals.
         const width = t.w * scale * Math.sin(Math.min(1, u * 1.25) * Math.PI * 0.62) * (u > 0.85 ? 1 - (u - 0.85) * 1.5 : 1);
         const top = t.top + (1 - scale) * h * 0.55; // brighter bands start lower
         if (y < top) continue;
-        const sway = Math.sin(phase + y * 0.45 + t.k) * t.sway * (1 - u);
+        const sway = Math.sin(phase + (y / K) * 0.45 + t.k) * t.sway * (1 - u);
         const mid = t.x + sway;
         for (let x = Math.floor(mid - width); x <= Math.ceil(mid + width); x++) {
           if (Math.abs(x + 0.5 - mid) <= width) set(x, y, color);
@@ -102,9 +113,9 @@ function frame(f) {
     }
   }
   // Sparks rising and drifting, a step higher each frame.
-  for (const [sx, sy, drift] of [[9, 14, -1], [22, 12, 1], [14, 6, 1], [18, 16, -1]]) {
-    const y = sy - f * 3;
-    const x = sx + Math.round((f * drift) / 2);
+  for (const [sx, sy, drift] of [[9, 14, -1], [22, 12, 1], [14, 6, 1], [18, 16, -1], [12, 3, -1], [20, 4, 1]]) {
+    const y = Math.round(Y(sy) - f * 3 * K);
+    const x = Math.round(X(sx) + f * drift);
     if (y >= 0) set(x, y, f % 2 ? P.fire3 : P.fire2);
   }
 
@@ -169,7 +180,7 @@ writeFileSync(here('brazier.png'), png(S * FRAMES, S, (x, y) => {
 }));
 
 // A preview: each frame at 8x on the table's stone, with a gap between frames.
-const Z = 8;
+const Z = 4;
 const GAP = 4; // in sprite pixels
 const PW = (S * FRAMES + GAP * (FRAMES + 1)) * Z;
 const PH = (S + GAP * 2) * Z;

@@ -6,8 +6,9 @@ drawing comes back. The full list, with exact sizes, is `ART` in `src/art.js`.
 
 ## The rules
 
-- **Scale:** every art pixel is drawn as 2 × 2 screen pixels (`ART_SCALE` in `src/art.js`).
-  Sizes below are in art pixels.
+- **Scale:** one art pixel is one screen pixel (`ART_SCALE` in `src/art.js` is 1), so every
+  sprite shares the same pixel size. Draw each one at the size it appears in play. An entry
+  can set its own `scale`, but mixed pixel sizes look patchy.
 - **Animations:** frames go side by side in one row, no gaps or padding. A 4-frame 32 × 32
   sprite is one 128 × 32 PNG. Aseprite: *Export Sprite Sheet*, layout *Horizontal Strip*.
 - **Facing:** characters face **right**; the game mirrors them for left.
@@ -16,30 +17,35 @@ drawing comes back. The full list, with exact sizes, is `ART` in `src/art.js`.
 - **Per table:** `bumper@inferno.png` is used in the Inferno only; `bumper.png` everywhere
   else. Table keys: `inferno`, `lower` (the two generated tables below Mortal Realm),
   `mortal-realm`, `upper` (the two above it), `firmament`. Any sprite can have per-table
-  versions.
+  versions. The `lower` tables use the Inferno's versions unless they have their own
+  (`SHARES` in `src/art.js`), so `bumper@inferno.png` dresses the Inferno and both tables above it.
 - A PNG whose name isn't on the list is ignored, with a warning in the browser console.
 
 ## The list
 
 | Key | Frame (art px) | Frames | Origin | What it is |
 |---|---|---|---|---|
-| `table` | 270 × 480 | 1 | top left | The floor of a whole table, behind everything. The walls are still drawn on top, so leave them out. Usually per table: `table@inferno.png`. |
-| `bumper` | 32 × 32 | 4, 8 fps, loops | middle | The round part should be 25 px across; glow and flames can spill over. Swells and flashes when hit. |
-| `flipper` | 48 × 16 | 1 | 7, 8 (the pivot) | The left flipper lying flat, pointing right from its pivot. In play it is 44 × 11 art px. |
-| `crystal` | 12 × 16 | 4, 8 fps, loops | middle | A soul crystal; the game bobs it up and down. |
-| `demon-ball` | 18 × 18 | 1 | middle | Curled into a ball, upright: the game spins it. The ball is 13 px across; horns can stick out. Tinted grey when its jump is spent. |
-| `demon-leap` | 24 × 32 | 1 | middle | Uncurled mid air-jump, leaping right. |
-| `demon-walk` | 24 × 32 | 4, 10 fps, loops | middle | Walking right along a platform. |
-| `demon-stand` | 24 × 32 | 1 | middle | Standing, facing right. |
-| `angel` | 40 × 40 | 4, 9 fps, loops | middle | The redeemed demon: light blue, wings, halo, flapping. |
-| `horde` | 16 × 56 | 4, 6 fps, loops | 8, 4 (top of the head) | One member of the horde, body running down out of sight. They stand 8 px apart, bobbing out of step. The grabbing arms are still drawn in code. |
+| `table` | 540 × 960 | 1 | top left | The floor of a whole table, behind everything. The walls are still drawn on top, so leave them out. Usually per table: `table@inferno.png`. |
+| `bumper` | 64 × 64 | 4, 8 fps, loops | middle | The round part should be 50 px across; glow and flames can spill over. Swells and flashes when hit. |
+| `flipper` | 96 × 32 | 1 | 14, 16 (the pivot) | The left flipper lying flat, pointing right from its pivot. In play it is 88 × 22 px. |
+| `crystal` | 24 × 32 | 4, 8 fps, loops | middle | A soul crystal; the game bobs it up and down. |
+| `demon-ball` | 28 × 28 | 1 | middle | Curled up: only the round head shows, face on, horns up. The head is 26 px across, the size of the physics ball. The game spins it, and turns it grey when its jump is spent. |
+| `demon-leap` | 32 × 32 | 1 | 19, 15 (middle of the head) | Uncurled mid air-jump, diving right, body trailing behind the head. |
+| `demon-walk` | 24 × 36 | 4, 10 fps, loops | 12, 9 | Walking right along a platform. Feet on row 34: the game holds a standing demon's position 26 px above the floor. |
+| `demon-stand` | 24 × 36 | 1 | 12, 9 | Standing, facing right, lined up with `demon-walk`. |
+| `angel` | 48 × 60 | 4, 9 fps, loops | 33, 24 | The redeemed demon: light blue, big white wings, halo, flapping. Origin lined up with `demon-stand`'s so the head doesn't jump. |
+| `horde` | 32 × 112 | 4, 6 fps, loops | 16, 8 (top of the head) | One member of the horde, body running down out of sight. They stand 16 px apart, bobbing out of step. The grabbing arms are still drawn in code. |
 
 To add a new kind of sprite, add it to `ART` in `src/art.js` and draw it where the game draws
 that thing now.
 
 ## What's in there now
 
-- `bumper@inferno.png`: the brazier test sprite (drawn by `art/pixel/brazier.mjs`).
+- `bumper@inferno.png`: the brazier, 64 × 64 (drawn by `art/pixel/brazier.mjs`).
+- `demon-ball.png`, `demon-stand.png`, `demon-walk.png`, `demon-leap.png`, `angel.png`: a chibi demon
+  with a big round head, made with PixelLab (pixellab.ai) as one side-view character ("Chibi demon
+  40") with an "Angel big wings" state. The ball is its front view's head, cut out; walk, leap and
+  the angel's flap are PixelLab animations of it.
 
 ## Not on the list yet
 

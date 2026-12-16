@@ -75,7 +75,7 @@ export class TableView {
       const sprite = this.bumperSprites?.[i];
       if (sprite) {
         // A hit swells the sprite and throws a flash of light behind it.
-        sprite.setScale(ART_SCALE * (1 + 0.15 * f));
+        sprite.setScale((spec(sprite.texture.key).scale ?? ART_SCALE) * (1 + 0.15 * f));
         if (f > 0) g.fillStyle(0xffd27a, 0.5 * f).fillCircle(b.x, b.y, b.r + 10 * f);
         return;
       }

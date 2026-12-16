@@ -57,6 +57,13 @@ export class GameScene extends Phaser.Scene {
       if (key) this.demonSprites[pose] = addSprite(this, key).setVisible(false);
     }
     if (artFor('angel')) this.demonSprites.angel = addSprite(this, 'angel').setVisible(false);
+    // A spent ball is drained of colour: grey with a cold blue cast, like the code drawing's demonSpent.
+    if (this.demonSprites.ball) {
+      this.spentFilter = this.demonSprites.ball.enableFilters().filters.internal.addColorMatrix();
+      // Tint first, then multiply in the greyscale: the matrices compose as tint x grey, so grey is applied first.
+      this.spentFilter.colorMatrix.multiply([1.5, 0, 0, 0, 0, 0, 1.65, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 1, 0]).grayscale(1, true);
+      this.spentFilter.active = false;
+    }
     this.hordeGfx = this.add.graphics();
     this.hordeSprites = hordeSprites(this);
     this.createHud();
@@ -502,15 +509,14 @@ export class GameScene extends Phaser.Scene {
    * Shows the demon's sprite for `pose` at (x, y) in the current table and hides the rest.
    * Returns false when there's no sprite for that pose, so the code drawing is used instead.
    */
-  showDemon(pose, x, y, { dir = 1, rotation = 0, tint = null } = {}) {
+  showDemon(pose, x, y, { dir = 1, rotation = 0, spent = false } = {}) {
     const sprites = this.demonSprites;
     for (const s of Object.values(sprites)) s.setVisible(false);
     const sprite = sprites[pose];
     if (!sprite) return false;
     sprite.setVisible(true).setPosition(x, y + this.view.offsetY).setRotation(rotation);
     if (pose !== 'ball') faceLeft(sprite, dir < 0);
-    if (tint) sprite.setTint(tint);
-    else sprite.clearTint();
+    else this.spentFilter.active = spent;
     return true;
   }
 
@@ -546,7 +552,7 @@ export class GameScene extends Phaser.Scene {
     this.spin += (b.vx / PHYS.ballR) * dt * 0.5;
     if (b.uncurl > 0) {
       if (!this.showDemon('leap', b.x, y, { dir: b.jumpDir })) drawUncurled(g, b.x, y, COLORS.demon, b.jumpDir, 'leap');
-    } else if (!this.showDemon('ball', b.x, y, { rotation: this.spin, tint: color === COLORS.demon ? null : 0x8a8a8a })) {
+    } else if (!this.showDemon('ball', b.x, y, { rotation: this.spin, spent: color !== COLORS.demon })) {
       drawCurled(g, b.x, y, PHYS.ballR, color, this.spin);
     }
   }

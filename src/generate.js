@@ -94,9 +94,9 @@ export function generateLayout(seed) {
 
 const TIERS = [
   { names: ['Ashen Stair', 'Cinder Hollow', 'Sulphur Steps', 'Smoke Vault', 'Brimstone Rise', 'Ember Gallery'],
-    theme: { wall: 0xd0748a, wallDim: 0x4a1a2a, bumper: 0xe0606f, title: '#ff9aa8', target: 0xffb0bc } },
+    theme: { wall: 0xd0748a, wallDim: 0x4a1a2a, bumper: 0xe0606f, title: '#e0403a', target: 0xffb0bc } },
   { names: ['Pale Terrace', 'Mist Cloister', 'Silver Stair', 'Dawn Hollow', 'Lantern Rise', 'Quiet Nave'],
-    theme: { wall: 0xd8d4c0, wallDim: 0x3a3a34, bumper: 0xb8c8d8, title: '#ece6cc', target: 0xf4f0e0 } },
+    theme: { wall: 0xd8d4c0, wallDim: 0x3a3a34, bumper: 0xb8c8d8, title: '#bfe8ff', target: 0xf4f0e0 } },
 ];
 
 /** A playable generated table: the seed's layout, entered from `entry`, dressed for its tier. */

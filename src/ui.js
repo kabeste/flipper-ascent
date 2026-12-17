@@ -2,6 +2,19 @@
 import Phaser from 'phaser';
 
 export const FONT = 'Georgia, serif';
+/** The slingshots' purple as a text colour, for the title screen and the keyboard. */
+export const PURPLE = '#6245b0';
+/** The light grey of the Inferno's stone pillars, for the keyboard and the unselected difficulty. */
+export const STONE = '#797b80';
+export const STONE_HEX = 0x797b80;
+/** Blackletter for the title and the table names: Grenze Gotisch (SIL Open Font License), bundled. */
+export const GOTHIC = '"Grenze Gotisch", Georgia, serif';
+
+/** Resolves once the gothic font is ready to draw with (or has failed to load, so the fallback shows). */
+export const gothicReady = () => Promise.all([
+  document.fonts.load('700 80px "Grenze Gotisch"'),
+  document.fonts.load('600 24px "Grenze Gotisch"'),
+]).catch(() => {});
 export function addBloom(scene) {
   Phaser.Actions.AddEffectBloom(scene.cameras.main, { threshold: 0.4, blurRadius: 3, blurSteps: 4, blendAmount: 0.6 });
 }

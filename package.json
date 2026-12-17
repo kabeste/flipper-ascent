@@ -12,6 +12,7 @@
     "package": "vite build && python tools/package.py"
   },
   "dependencies": {
+    "@fontsource/grenze-gotisch": "^5.3.1",
     "phaser": "^4.2.1"
   },
   "devDependencies": {

@@ -1,9 +1,11 @@
 // Draws one table: the fixed parts once, and the moving parts every frame.
-import { COLORS, FIELD, FLIPPER, PHYS } from './constants.js';
+import { COLORS, FIELD, FLIPPER, PHYS, TABLE_H } from './constants.js';
 import { ART_SCALE, addSprite, artFor, faceLeft, spec } from './art.js';
 import { exitSide } from './tables.js';
+import { Plunger } from './plunger.js';
 
 export const PLUNGER_TRAVEL = 45;
+export const EXIT_PAD = 6; // how far the exit launcher's head stands above the floor
 const DOOR_WARNING = 5; // seconds of blinking before the door shuts
 const GLOW = 0xfff1c4; // the light inside the Firmament's gate
 const CRYSTAL = 0x7fe8ff;
@@ -31,7 +33,13 @@ export class TableView {
     const plate = artFor('platform', art);
     const door = artFor('doorway', art);
     this.drawFixed(scene.add.graphics({ y: offsetY }), !!wall, { plate: !!plate, door: !!door });
+    // The exit shaft's launcher, which fires the demon up to the next table. Laid before the
+    // plate so its spring hides behind the plate until it pops up.
+    this.exitPress = 0; // 1 squeezed flush with the floor, below 0 popping up
+    const p = this.table.platform;
+    if (p.dir) this.exitPlunger = Plunger.make(scene, p.shaftX, p.y + 1 + offsetY);
     if (plate || door) this.layExit(scene, plate, door, artFor('doorway-front', art), offsetY);
+    this.lanePlunger = this.table.lane ? Plunger.make(scene, FIELD.laneX, TABLE_H - 4 + offsetY) : null;
     this.gfx = scene.add.graphics({ y: offsetY });
     const bumper = artFor('bumper', art);
     const frames = bumper ? spec(bumper).frames ?? 1 : 1;
@@ -152,8 +160,16 @@ export class TableView {
 
     if (this.table.lane) {
       const y = FIELD.laneStartY + PHYS.ballR + charge * PLUNGER_TRAVEL;
-      g.fillStyle(COLORS.platform, 1).fillRect(FIELD.laneX - 14, y, 28, 5);
-      g.lineStyle(3, COLORS.platform, 0.6).lineBetween(FIELD.laneX, y, FIELD.laneX, 960);
+      if (this.lanePlunger) this.lanePlunger.set(y + this.offsetY);
+      else {
+        g.fillStyle(COLORS.platform, 1).fillRect(FIELD.laneX - 14, y, 28, 5);
+        g.lineStyle(3, COLORS.platform, 0.6).lineBetween(FIELD.laneX, y, FIELD.laneX, 960);
+      }
+    }
+    if (this.exitPlunger) {
+      // At rest its head stands just proud of the floor; squeezed it sinks flush; fired it leaps.
+      const p = this.table.platform;
+      this.exitPlunger.set(p.y - p.r - EXIT_PAD + this.exitPress * EXIT_PAD + this.offsetY);
     }
     if (this.table.door) this.drawDoor(g, now);
     if (this.table.targets) this.drawTargets(g, now);

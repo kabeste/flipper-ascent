@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { VIEW_W, VIEW_H, COLORS } from '../constants.js';
-import { FONT } from '../ui.js';
+import { FONT, STONE, STONE_HEX } from '../ui.js';
 
 // A full keyboard, with the game's keys marked by what they do. The marks go by position,
 // so they're right on any layout; the letters come from the player's own layout when the
@@ -16,7 +16,7 @@ const ROWS = [
     ['AltRight', 'alt', 1.25], ['MetaRight', '', 1.25], ['ContextMenu', '', 1.25], ['ControlRight', 'ctrl', 1.25]],
 ];
 const JUMP = 0xff6b81;
-const SOFT = 0xb9a6d6;
+const SOFT = COLORS.sling; // pause and mute, in the slingshots' purple
 const MARKS = {
   KeyZ: { color: COLORS.flipper, draw: (g, x, y) => flipper(g, x, y + 2, 1, 0.6) },
   Slash: { color: COLORS.flipper, draw: (g, x, y) => flipper(g, x, y + 2, -1, 0.6) },
@@ -36,7 +36,7 @@ export function drawKeyboard(scene, y0) {
   const x0 = (VIEW_W - width) / 2;
   const g = scene.add.graphics();
   g.fillStyle(0x07040d, 1).fillRoundedRect(x0 - 10, y0 - 10, width + 20 - GAP, KEYBOARD_H + 20, 10);
-  g.lineStyle(2, COLORS.hudLine, 1).strokeRoundedRect(x0 - 10, y0 - 10, width + 20 - GAP, KEYBOARD_H + 20, 10);
+  g.lineStyle(2, STONE_HEX, 1).strokeRoundedRect(x0 - 10, y0 - 10, width + 20 - GAP, KEYBOARD_H + 20, 10);
 
   const labels = new Map();
   ROWS.forEach((row, r) => {
@@ -47,11 +47,11 @@ export function drawKeyboard(scene, y0) {
       const y = y0 + r * U;
       const mark = MARKS[code];
       g.fillStyle(mark ? mark.color : 0x1a1226, mark ? 0.18 : 1).fillRoundedRect(x, y, w, h, 4);
-      g.lineStyle(mark ? 2 : 1, mark ? mark.color : 0x3a2a55, 1).strokeRoundedRect(x, y, w, h, 4);
+      g.lineStyle(mark ? 2 : 1, mark ? mark.color : STONE_HEX, 1).strokeRoundedRect(x, y, w, h, 4);
       if (mark) mark.draw(g, x + w / 2, y + h / 2);
       // Marked keys keep a small label in the corner; the rest are dim and centred.
       const t = scene.add.text(mark ? x + 4 : x + w / 2, mark ? y + 2 : y + h / 2, label,
-        { fontFamily: FONT, fontSize: mark ? '9px' : '12px', color: mark ? '#e9dcff' : '#5a4a78' })
+        { fontFamily: FONT, fontSize: mark ? '9px' : '12px', color: STONE })
         .setOrigin(mark ? 0 : 0.5, mark ? 0 : 0.5);
       labels.set(code, t);
       x += size * U;
@@ -74,7 +74,7 @@ export class KeysScene extends Phaser.Scene {
     drawKeyboard(this, y0);
 
     this.add.text(VIEW_W / 2, y0 + 5 * U + 40, 'click or press any key to close',
-      { fontFamily: FONT, fontSize: '14px', color: '#8a78a8' }).setOrigin(0.5);
+      { fontFamily: FONT, fontSize: '14px', color: STONE }).setOrigin(0.5);
 
     const close = () => {
       this.scene.resume(from);

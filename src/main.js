@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import '@fontsource/grenze-gotisch/latin-600.css';
+import '@fontsource/grenze-gotisch/latin-700.css';
 import { TitleScene } from './scenes/TitleScene.js';
 import { GameScene } from './scenes/GameScene.js';
 import { PauseScene } from './scenes/PauseScene.js';

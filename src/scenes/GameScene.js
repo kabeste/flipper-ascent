@@ -4,12 +4,12 @@ import { Sim } from '../sim.js';
 import { buildRun } from '../run.js';
 import { getMode, reducedEffects } from '../settings.js';
 import { Atmosphere, Sparks } from '../effects.js';
-import { TableView, PLUNGER_TRAVEL, drawCrystal } from '../tableView.js';
+import { TableView, PLUNGER_TRAVEL, EXIT_PAD, drawCrystal } from '../tableView.js';
 import { drawAngel, drawCurled, drawUncurled } from '../demon.js';
 import { drawHorde, hordeSprites } from '../horde.js';
 import { addSprite, artFor, faceLeft } from '../art.js';
 import { sfx, toggleMute, unlockAudio } from '../sfx.js';
-import { addBloom, addKeysButton, FONT, onSpaceTap } from '../ui.js';
+import { addBloom, addKeysButton, FONT, GOTHIC, gothicReady, onSpaceTap } from '../ui.js';
 import { Controls } from '../controls.js';
 import { ITEMS, castShop, drawItem, stockShops, takeBequest } from '../items.js';
 
@@ -136,7 +136,8 @@ export class GameScene extends Phaser.Scene {
     bar.lineStyle(2, COLORS.hudLine, 1).lineBetween(0, HUD_H - 1, VIEW_W, HUD_H - 1);
     const text = (x, y, str, size, color) => this.add.text(x, y, str, { fontFamily: FONT, fontSize: `${size}px`, color })
       .setScrollFactor(0).setDepth(11);
-    this.hudTable = text(16, 12, '', 24, '#ffffff');
+    this.hudTable = text(16, 8, '', 28, '#ffffff').setFontFamily(GOTHIC).setFontStyle('600');
+    gothicReady().then(() => this.hudTable.setFontFamily(GOTHIC)); // redraw once the font is in
     addKeysButton(this, VIEW_W / 2, 40, { fixed: true });
     this.hudLives = this.add.graphics().setScrollFactor(0).setDepth(11);
     // Lives are the demon's own curled-up head where there's a sprite for it.
@@ -396,20 +397,35 @@ export class GameScene extends Phaser.Scene {
     }
     const a = this.actor = { x: this.sim.ball.x, y: floor - PHYS.ballR, pose: 'curled', dir: p.dir };
     const ride = this.pipePath(this.table, this.tables[next]);
+    // The shaft's launcher: curl up on its head, squeeze it down, and get fired up the pipe.
+    const view = this.view;
+    const pad = view.exitPlunger ? EXIT_PAD : 0;
     this.tweens.chain({
       targets: a,
       tweens: [
         { y: floor - STAND, duration: 120, delay: 250, onStart: () => { a.pose = 'walk'; } },
         { x: p.shaftX, duration: 800, delay: 150 },
-        { y: floor - PHYS.ballR, duration: 120, onComplete: () => { a.pose = 'curled'; } },
+        { y: floor - PHYS.ballR - pad, duration: 120, onComplete: () => { a.pose = 'curled'; } },
+        {
+          y: floor - PHYS.ballR,
+          duration: pad ? 250 : 1,
+          delay: pad ? 100 : 249,
+          ease: 'Sine.easeIn',
+          onStart: () => { if (pad) this.tweens.add({ targets: view, exitPress: 1, duration: 250, ease: 'Sine.easeIn' }); },
+        },
         {
           ...ride[0],
           duration: 260,
-          delay: 250,
           ease: 'Quad.easeIn',
           onStart: () => {
             sfx.launch(1);
             this.slideCameraTo(next, 750, 120);
+            if (pad) {
+              this.tweens.chain({
+                targets: view,
+                tweens: [{ exitPress: -2.2, duration: 70, ease: 'Quad.easeOut' }, { exitPress: 0, duration: 700, ease: 'Elastic.easeOut' }],
+              });
+            }
           },
         },
         ...ride.slice(1).map((point, i) => ({ ...point, duration: i === 1 ? 380 : 70 })),

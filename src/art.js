@@ -26,12 +26,16 @@ export const ART = {
   // The table
   table: { w: 500, h: 940, origin: [0, 0], note: 'The floor of a table, behind everything: the playfield from the walls\' top left (20, 20) down to the foot. Leave the rounded top-left corner clear; the game mirrors it for tables whose rounded corner is on the right. Walls are drawn on top.' },
   wall: { w: 32, h: 20, note: 'A stretch of wall, lying flat: its length runs left to right and repeats seamlessly. The game tiles it along every wall, turned to the wall\'s angle and centred on it, so on the upright side walls it stands as a pillar shaft and on the curved top corner it bends into an arch rib. Keep it symmetric top to bottom, since walls can run either way.' },
+  plunger: { w: 24, h: 10, origin: [12, 0], note: 'The launcher\'s head: a gold cup the ball sits in, with a neck onto the rod. Its top edge is where the ball rests.' },
+  'plunger-rod': { w: 4, h: 8, note: 'The launcher\'s gold rod, upright: repeats seamlessly top to bottom, tiled from the head down to the mount.' },
+  'plunger-coil': { w: 20, h: 8, note: 'One coil of the launcher\'s spring, tilted like a helix. Six are stacked down the rod; the game squeezes the spring by spacing them closer.' },
+  'plunger-base': { w: 26, h: 6, note: 'The gold mount the launcher\'s spring stands on.' },
   platform: { w: 32, h: 12, origin: [0, 4], note: 'The gold exit platform, lying flat: repeats seamlessly left to right and is tiled along the whole platform. The plate the demon stands on is rows 1-7, centred on row 4 (the platform line); anything below can hang down.' },
   doorway: { w: 20, h: 72, frames: 2, still: true, origin: [10, 72], note: 'The back of the doorway over the way through to the shaft, drawn behind the demon: the arch, the dark opening and the jamb the demon passes first. Its bottom middle sits on the exit platform at the shaft end. Frame 0 for an exit on the right, frame 1 for one on the left.' },
   'doorway-front': { w: 20, h: 72, frames: 2, still: true, origin: [10, 72], note: 'The front of the doorway, drawn over the demon: the jamb it passes second, so it walks through. Same canvas as the doorway; frame 0 is the right jamb, frame 1 the left.' },
   'wall-joint': { w: 28, h: 28, note: 'A stone capital or boss, drawn where two walls meet at an angle and where a wall ends. Seen from the front, symmetric.' },
   bumper: { w: 64, h: 64, frames: 4, fps: 8, note: 'A bumper. The round part should be 50 px across, the bumper in play; glow and flames can spill over.' },
-  flipper: { w: 96, h: 32, origin: [14, 16], note: 'The left flipper, lying flat and pointing right, pivot at the origin. The right one is this, mirrored. In play it is 88 x 22 px.' },
+  flipper: { w: 96, h: 32, frames: 4, fps: 6, origin: [14, 16], note: 'The left flipper, lying flat and pointing right, pivot at the origin. The right one is this, mirrored. In play it is 88 x 22 px.' },
   crystal: { w: 24, h: 32, frames: 4, fps: 8, note: 'A soul crystal, bobbing in place. About 18 x 24 px of crystal.' },
 
   // The demon

@@ -4,7 +4,8 @@ import { drawUncurled } from '../demon.js';
 import { drawHorde, hordeSprites } from '../horde.js';
 import { addSprite, loadArt, present, setUpArt } from '../art.js';
 import { unlockAudio } from '../sfx.js';
-import { addBloom, FONT, onSpaceTap } from '../ui.js';
+import { addBloom, FONT, gothicReady, onSpaceTap, PURPLE, STONE, STONE_HEX } from '../ui.js';
+import { goldTitle, lavaTitle } from '../titleText.js';
 import { drawKeyboard } from './KeysScene.js';
 import { ITEMS, bequest, drawItem } from '../items.js';
 import { getMode, reducedEffects, setMode, setReducedEffects } from '../settings.js';
@@ -31,9 +32,13 @@ export class TitleScene extends Phaser.Scene {
     halo.lineStyle(4, COLORS.platform, 0.9).strokeCircle(cx, 420, 96);
     halo.lineStyle(1, COLORS.platform, 0.6).strokeCircle(cx, 420, 108);
 
-    text(cx, 170, 'FLIPPER', 68, '#ff6b81');
-    text(cx, 240, 'ASCENT', 68, '#f2c14e');
-    text(cx, 575, 'Climb out of the Inferno.\nThree falls into the horde and you are theirs.', 20, '#e9dcff').setLineSpacing(8);
+    // The title, once the gothic font has loaded so the canvases paint with it.
+    gothicReady().then(() => {
+      if (!this.sys.isActive()) return;
+      lavaTitle(this, cx, 165, 'FLIPPER', 92);
+      goldTitle(this, cx, 248, 'ASCENT', 92);
+    });
+    text(cx, 575, 'Climb out of the Inferno.\nThree falls into the horde and you are theirs.', 20, PURPLE).setLineSpacing(8);
     drawKeyboard(this, 655); // the controls, shown on a keyboard
     // An item cast down by the last climber to reach Heaven waits for the next one.
     const gift = bequest();
@@ -41,7 +46,7 @@ export class TitleScene extends Phaser.Scene {
       const note = text(cx + 14, 852, `The next climber starts with the ${ITEMS[gift].name}`, 18, '#f2c14e');
       drawItem(this.add.graphics(), gift, note.x - note.width / 2 - 18, 852, 11);
     }
-    const start = text(cx, gift ? 886 : 866, 'Press Space', 28, '#ffffff');
+    const start = text(cx, gift ? 886 : 866, 'Press Space', 28, PURPLE);
     this.tweens.add({ targets: start, alpha: 0.35, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.addModeToggle(cx, gift ? 926 : 914);
     this.addEffectsToggle();
@@ -61,7 +66,7 @@ export class TitleScene extends Phaser.Scene {
   addModeToggle(cx, y) {
     const pill = this.add.graphics();
     const options = ['easy', 'hard'].map((mode, i) => {
-      const label = this.add.text(cx + (i ? 62 : -62), y, mode.toUpperCase(), { fontFamily: FONT, fontSize: '22px', color: '#ffffff' })
+      const label = this.add.text(cx + (i ? 62 : -62), y, mode.toUpperCase(), { fontFamily: FONT, fontSize: '22px', color: PURPLE })
         .setOrigin(0.5).setInteractive({ useHandCursor: true });
       label.on('pointerdown', () => choose(mode));
       return { mode, label };
@@ -70,9 +75,9 @@ export class TitleScene extends Phaser.Scene {
       pill.clear();
       for (const { mode, label } of options) {
         const on = mode === getMode();
-        label.setColor(on ? '#f2c14e' : '#6f5f86');
+        label.setColor(on ? '#f2c14e' : STONE);
         if (on) pill.lineStyle(2, COLORS.platform, 0.9).strokeRoundedRect(label.x - 52, y - 16, 104, 32, 8);
-        else pill.lineStyle(1, COLORS.hudLine, 1).strokeRoundedRect(label.x - 52, y - 16, 104, 32, 8);
+        else pill.lineStyle(1, STONE_HEX, 1).strokeRoundedRect(label.x - 52, y - 16, 104, 32, 8);
       }
     };
     const choose = (mode) => { setMode(mode); draw(); };
@@ -83,9 +88,9 @@ export class TitleScene extends Phaser.Scene {
 
   /** Reduce effects, top right: a box to tick, by click or the F key. Remembered. */
   addEffectsToggle() {
-    const label = this.add.text(VIEW_W - 16, 18, '', { fontFamily: FONT, fontSize: '16px', color: '#9a8ab4' })
+    const label = this.add.text(VIEW_W - 16, 18, '', { fontFamily: FONT, fontSize: '16px', color: PURPLE })
       .setOrigin(1, 0).setInteractive({ useHandCursor: true });
-    const draw = () => label.setText(`${reducedEffects() ? '☑' : '☐'} Reduce effects (F)`).setColor(reducedEffects() ? '#f2c14e' : '#9a8ab4');
+    const draw = () => label.setText(`${reducedEffects() ? '☑' : '☐'} Reduce effects (F)`).setColor(reducedEffects() ? '#f2c14e' : PURPLE);
     const flip = () => { setReducedEffects(!reducedEffects()); this.scene.restart(); }; // so the title shows the change too
     label.on('pointerdown', flip);
     this.input.keyboard.on('keydown-F', flip);

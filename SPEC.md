@@ -49,6 +49,7 @@ Keys go by position on the keyboard, not the character they type, so the control
 - One whole table fills a portrait playfield. The camera is fixed and slides up or down between tables.
 - Slim HUD: lives, current table, soul crystals, worn items, and a keyboard icon. No written controls anywhere: the title screen shows a drawn keyboard with the game's keys marked by icons, and the HUD icon opens the same keyboard over the paused game.
 - **Look:** occult and mysterious, never cartoonish. Acid purple, crimson and teal on near-black; heavy ink lines, gothic arches, halos, VHS grain.
+- **Lettering:** the title and the table names use Grenze Gotisch, a blackletter (SIL Open Font License, bundled through `@fontsource/grenze-gotisch`). FLIPPER is dark cracked lava backlit by an amber glow, its cracks slowly breathing; ASCENT is polished gold with twinkling glints. Each table's name has its own colour from the mood board: molten orange (the Inferno), burning-rose crimson (the tables below Mortal Realm), the cape's lit purple (Mortal Realm), pale starlight (the tables above it) and halo gold (the Firmament).
 - **Readability rule:** backdrops stay dim, anything you can hit is bright. Never lose the ball.
 - **Art:** recolored public-domain Doré *Divine Comedy* engravings or generated art for backdrops; table parts are glowing shapes drawn in code. The demon, horde and angel are drawn in code for now; pixel-art animations may replace them later.
 - **Sound:** one licensed loop and a handful of effects.

@@ -16,7 +16,7 @@ const ROWS = [
     ['AltRight', 'alt', 1.25], ['MetaRight', '', 1.25], ['ContextMenu', '', 1.25], ['ControlRight', 'ctrl', 1.25]],
 ];
 const JUMP = 0xff6b81;
-const SOFT = COLORS.sling; // pause and mute, in the slingshots' purple
+const SOFT = COLORS.titlePurple; // pause and mute, in the title screen's purple
 const MARKS = {
   KeyZ: { color: COLORS.flipper, draw: (g, x, y) => flipper(g, x, y + 2, 1, 0.6) },
   Slash: { color: COLORS.flipper, draw: (g, x, y) => flipper(g, x, y + 2, -1, 0.6) },

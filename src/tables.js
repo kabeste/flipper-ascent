@@ -114,7 +114,7 @@ function hell() {
     ...base,
     name: 'The Inferno',
     art: 'inferno', // which table's sprites to use (src/art.js)
-    theme: { wall: 0xb06cff, wallDim: 0x3a1a5c, bumper: 0x8a4dff, title: '#ff6a1f' },
+    theme: { wall: 0x3a1a5c, wallDim: 0x3a1a5c, oneWayAlpha: 1, bumper: 0x8a4dff, title: '#ff6a1f' }, // one purple, as the HUD border
     bumpers: [
       { x: 120, y: 300, r: 25 },
       { x: 235, y: 390, r: 25 },

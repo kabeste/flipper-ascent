@@ -36,7 +36,7 @@ export const ART = {
   'wall-joint': { w: 28, h: 28, note: 'A stone capital or boss, drawn where two walls meet at an angle and where a wall ends. Seen from the front, symmetric.' },
   bumper: { w: 64, h: 64, frames: 4, fps: 8, note: 'A bumper. The round part should be 50 px across, the bumper in play; glow and flames can spill over.' },
   flipper: { w: 96, h: 32, frames: 4, fps: 6, origin: [14, 16], note: 'The left flipper, lying flat and pointing right, pivot at the origin. The right one is this, mirrored. In play it is 88 x 22 px.' },
-  crystal: { w: 24, h: 32, frames: 4, fps: 8, note: 'A soul crystal, bobbing in place. About 18 x 24 px of crystal.' },
+  crystal: { w: 24, h: 32, frames: 8, fps: 10, note: 'A soul crystal, bobbing in place. About 18 x 24 px of crystal. The game draws its soft glow behind it.' },
 
   // The demon
   // The head is the ball: 26 px across, the

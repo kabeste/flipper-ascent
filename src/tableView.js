@@ -111,7 +111,7 @@ export class TableView {
       g.lineStyle(w, c, 1);
       for (const s of walls) if ((!s.oneWay || s.solid) && !s.hidden) g.lineBetween(s.ax, s.ay, s.bx, s.by);
     }
-    g.lineStyle(3, theme.wall, 0.4);
+    g.lineStyle(3, theme.wall, theme.oneWayAlpha ?? 0.4);
     for (const s of walls) if (s.oneWay && !s.solid) g.lineBetween(s.ax, s.ay, s.bx, s.by);
 
     if (!p.dir) {
@@ -155,7 +155,7 @@ export class TableView {
       g.fillStyle(theme.bumper, 1).fillCircle(b.x, b.y, b.r * 0.35);
     });
     slings.forEach((s, i) => {
-      g.lineStyle(8, (this.flash.sling[i] || 0) > 0.4 ? 0xffffff : COLORS.sling, 1).lineBetween(s.ax, s.ay, s.bx, s.by);
+      g.lineStyle(8, (this.flash.sling[i] || 0) > 0.4 ? COLORS.titlePurple : COLORS.sling, 1).lineBetween(s.ax, s.ay, s.bx, s.by);
     });
 
     if (this.table.lane) {
@@ -175,7 +175,11 @@ export class TableView {
     if (this.table.targets) this.drawTargets(g, now);
     const k = this.sim.crystal;
     const bob = k ? k.y + Math.sin(now * 2.5) * 2 : 0;
-    if (this.crystalSprite) this.crystalSprite.setVisible(!k.taken).setPosition(k.x, bob + this.offsetY);
+    if (this.crystalSprite) {
+      this.crystalSprite.setVisible(!k.taken).setPosition(k.x, bob + this.offsetY);
+      // The backlit glow, breathing behind the sprite as it does behind the code drawing.
+      if (!k.taken) g.fillStyle(CRYSTAL, 0.25 * (0.85 + 0.15 * Math.sin(now * 5))).fillCircle(k.x, bob, k.r * 1.6);
+    }
     else if (k && !k.taken) drawCrystal(g, k.x, bob, k.r, 0.85 + 0.15 * Math.sin(now * 5));
     this.sim.flippers.forEach((f, i) => {
       const sprite = this.flipperSprites?.[i];

@@ -29,7 +29,7 @@ drawing comes back. The full list, with exact sizes, is `ART` in `src/art.js`.
 | `table` | 500 × 940 | 1 | top left, at the walls' corner (20, 20) | The floor of a table, behind everything: the playfield inside the side walls, down to the foot. Leave the rounded top-left corner (radius 200) clear; the game mirrors the image on tables whose rounded corner is top right. Walls are drawn on top. Usually per table: `table@inferno.png`. |
 | `bumper` | 64 × 64 | 4, 8 fps, loops | middle | The round part should be 50 px across; glow and flames can spill over. Swells and flashes when hit. |
 | `flipper` | 96 × 32 | 4 | 14, 16 (the pivot) | The left flipper lying flat, pointing right from its pivot. In play it is 88 × 22 px. |
-| `crystal` | 24 × 32 | 4, 8 fps, loops | middle | A soul crystal; the game bobs it up and down. |
+| `crystal` | 24 × 32 | 8, 10 fps, loops | middle | A soul crystal; the game bobs it up and down and draws its soft glow behind it. |
 | `demon-ball` | 28 × 28 | 1 | middle | Curled up: only the round head shows, face on, horns up. The head is 26 px across, the size of the physics ball. The game spins it, and turns it grey when its jump is spent. |
 | `demon-leap` | 32 × 32 | 1 | 19, 15 (middle of the head) | Uncurled mid air-jump, diving right, body trailing behind the head. |
 | `demon-walk` | 24 × 36 | 4, 10 fps, loops | 12, 9 | Walking right along a platform. Feet on row 34: the game holds a standing demon's position 26 px above the floor. |
@@ -67,6 +67,8 @@ that thing now.
   `art/pixel/title-demon/`.
 - `plunger.png`, `plunger-rod.png`, `plunger-coil.png`, `plunger-base.png`: a gold plunger on a gold rod
   with a coiled steel spring and a gold mount (drawn by `art/pixel/plunger.mjs`).
+- `crystal.png`: a pale blue diamond in four facets with white mist swirling inside, 8 frames
+  (drawn by `art/pixel/crystal.mjs`).
 - `flipper.png`: hot steel just out of the forge, glowing orange to cherry red with forged bevels,
   flakes of scale and a cold iron pivot pin; 4 frames of slow heat shimmer (drawn by `art/pixel/flipper.mjs`).
 - `platform.png`, `doorway.png`, `doorway-front.png`: a riveted gold plate with a row of hanging teeth,

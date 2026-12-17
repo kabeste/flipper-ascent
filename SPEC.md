@@ -17,7 +17,7 @@ Climb 7 stacked tables: **The Inferno → 2 generated → Mortal Realm → 2 gen
 ## Tables
 - **The Inferno** (hand-made): launch lane on the right, 3 bumpers, exit platform on the right. Teaches the air-jump.
 - **Mortal Realm** (hand-made): side drains and a centre drain, exit on the left behind a door that opens when hit and shuts again after 60 s.
-- **The Firmament** (hand-made): side and centre drains, 3 bumpers, the gate in the middle walled in by two columns of two drop targets. One target down lets the ball in; a jump needs both in a column down. Targets reset after 30 s.
+- **The Firmament** (hand-made): side and centre drains, 3 bumpers, a golden gate in the middle, in a stepped stone arch, its two leaves hinged at the sides and meeting in the middle. Just outside the arch on each side stand two golden shields (drop targets). In Hard, knock down both shields on a side, then hit that side's leaf to swing it open: three hits to get in from one side. Shields stand back up after 30 s, and one standing up shuts the leaf behind it. In Easy there are no shields: one hit opens a leaf.
 - **Generated tables:** a new set every run, built from a seed. Side and centre drains, an exit platform on the left or right, up to 3 bumpers and sometimes one bank of 4 drop targets; about 1 in 20 has no obstacles. The two above Mortal Realm also have its swinging door across the exit, to be knocked open. Everything keeps at least 2 ball widths from everything else. Only seeds the simulated players found fair ship (`tools/vet.js` writes `src/seeds.js`, easiest first): 20–45% of bot balls escape the two below Mortal Realm, 10–20% the two above it. Each run takes its two tables per stretch from the easier half of the list in Easy, the harder half in Hard, and puts the easier one first.
 - **Difficulty:** one early run was beaten first try, but playtesters mostly found it hard, so there are two modes (below), defaulting to Easy.
 
@@ -25,9 +25,9 @@ Climb 7 stacked tables: **The Inferno → 2 generated → Mortal Realm → 2 gen
 
 Chosen at the bottom of the title screen (click, or ← / →), remembered between visits. Easy is the default.
 
-- **Easy:** the side drains are covered on every table except the Firmament (a one-way lid you can still pop up through), the ball save lasts 12 s and touching a flipper doesn't end it, and the generated tables come from the easier half of the list.
+- **Easy:** the Firmament's gate has no shields, so one hit opens a leaf; the side drains are covered on every table except the Firmament (a one-way lid you can still pop up through, sloped toward the middle so the ball rolls off it instead of resting there), the ball save lasts 12 s and touching a flipper doesn't end it, and the generated tables come from the easier half of the list.
 - **Hard:** side drains open, the 6 s ball save, and the generated tables from the harder half.
-- Bot escape rates, flippers only, from `node tools/modes.js`: Easy 50 / 73 / 55 / 36 / 39 / 35 / 15% from the Inferno up; Hard 50 / 19 / 23 / 10 / 8 / 8 / 13%. (The upper two were 54 / 50% and 16 / 19% before they got doors.)
+- Bot escape rates, flippers only, from `node tools/modes.js`: Easy 50 / 70 / 51 / 32 / 43 / 33 / 3% from the Inferno up; Hard 50 / 19 / 23 / 10 / 8 / 8 / 3%. (The upper two were 54 / 50% and 16 / 19% before they got doors; the Firmament was 15 / 13% before its golden gate.)
 
 ## Losing
 - Drain from any table above the Inferno: fall through the ceiling hatch of the table below and climb it again. No life lost, and no air-jump until a flipper, bumper or slingshot recharges it.
@@ -70,7 +70,7 @@ Keys go by position on the keyboard, not the character they type, so the control
 Finish one before starting the next. The game must be shippable after each.
 
 1. **Bats** on tables 2 and 3: fixed flight paths, no AI. A hit knocks you out of the air and cancels your jump.
-2. **Locked exits:** hit a set of targets to open the top platform. Done in spirit: Mortal Realm's door and the Firmament's drop targets.
+2. **Locked exits:** hit a set of targets to open the top platform. Done in spirit: Mortal Realm's door and the Firmament's drop targets and golden gate.
 3. **Pick-ups:** done. One soul crystal per table, placed at random at least one ball width from walls and obstacles, once per run, counted on the HUD. The horde eats every crystal you carry when it catches you.
 4. **Power-ups:** done, as worn items (below).
 5. **Missions:** one per table, built on the locked-exit targets.

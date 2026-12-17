@@ -7,7 +7,7 @@ import { unlockAudio } from '../sfx.js';
 import { addBloom, FONT, gothicReady, onSpaceTap, PURPLE, STONE, STONE_HEX } from '../ui.js';
 import { goldTitle, lavaTitle } from '../titleText.js';
 import { drawKeyboard } from './KeysScene.js';
-import { ITEMS, bequest, drawItem } from '../items.js';
+import { ITEMS, addItemSprite, bequest, drawItem } from '../items.js';
 import { getMode, reducedEffects, setMode, setReducedEffects } from '../settings.js';
 import { Atmosphere } from '../effects.js';
 
@@ -44,7 +44,7 @@ export class TitleScene extends Phaser.Scene {
     const gift = bequest();
     if (gift) {
       const note = text(cx + 14, 852, `The next climber starts with the ${ITEMS[gift].name}`, 18, '#f2c14e');
-      drawItem(this.add.graphics(), gift, note.x - note.width / 2 - 18, 852, 11);
+      if (!addItemSprite(this, gift, note.x - note.width / 2 - 18, 852, true)) drawItem(this.add.graphics(), gift, note.x - note.width / 2 - 18, 852, 11);
     }
     const start = text(cx, gift ? 886 : 866, 'Press Space', 28, PURPLE);
     this.tweens.add({ targets: start, alpha: 0.35, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });

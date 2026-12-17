@@ -20,6 +20,7 @@ export class Sim {
     ].map((f) => ({ ...f, angle: FLIPPER.restAngle, tvx: 0, tvy: 0, tip: tipOf(f, FLIPPER.restAngle) }));
     this.door = table.door ? { angle: table.door.closed, spin: 0, isOpen: false, timer: 0 } : null;
     this.targets = (table.targets || []).map(() => ({ up: true, timer: 0 }));
+    this.gates = (table.gates || []).map(() => ({ open: false, swing: 0 })); // swing 0 shut, 1 wide open
     this.crystal = table.crystal ? { ...table.crystal, taken: false } : null; // one per table, once per run
     this.maxJumps = 1; // air-jumps per airtime; worn items can raise it
     this.arrive();
@@ -166,8 +167,16 @@ export class Sim {
       if (t.timer <= 0 && !inTheWay) {
         t.up = true;
         this.emit('targetUp', i);
+        // A target popping back up shuts the gate behind it again.
+        (this.table.gates || []).forEach((gt, j) => {
+          if (gt.targets.includes(i) && this.gates[j].open) {
+            this.gates[j].open = false;
+            this.emit('gate', { i: j, open: false });
+          }
+        });
       }
     });
+    for (const g of this.gates) g.swing = Math.max(0, Math.min(1, g.swing + (g.open ? 4 : -4) * h));
   }
 
   setDoor(isOpen) {
@@ -207,6 +216,16 @@ export class Sim {
       k.taken = true;
       this.emit('crystal');
     }
+
+    // A shut gate leaf stops the ball. Hit it with both targets on its side down and it swings open.
+    (this.table.gates || []).forEach((gt, i) => {
+      const state = this.gates[i];
+      if (state.open) return;
+      if (collideCapsule(b, gt.x, gt.ay, gt.x, gt.by, gt.r, gt.r, 0.4) > 0 && gt.targets.every((t) => !this.targets[t].up)) {
+        state.open = true;
+        this.emit('gate', { i, open: true });
+      }
+    });
 
     // Drop targets stand in vertical columns. Uncurled, the demon is taller than the ball,
     // so it reaches further up and down a column than the ball does.

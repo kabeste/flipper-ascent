@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { VIEW_W, VIEW_H, COLORS } from '../constants.js';
 import { FONT } from '../ui.js';
-import { ITEMS, SLOT_NAMES, castDown, drawItem } from '../items.js';
+import { ITEMS, SLOT_NAMES, addItemSprite, castDown, drawItem } from '../items.js';
 import { drawCrystal } from '../tableView.js';
 import { sfx } from '../sfx.js';
 
@@ -159,7 +159,9 @@ export class ShopScene extends Phaser.Scene {
       const afford = !state && game.crystals >= item.cost;
       g.fillStyle(0x140c22, 1).fillRoundedRect(CARD.x, y, CARD.w, CARD.h, 10);
       g.lineStyle(chosen ? 3 : 1, chosen ? COLORS.platform : COLORS.hudLine, 1).strokeRoundedRect(CARD.x, y, CARD.w, CARD.h, 10);
-      drawItem(g, id, CARD.x + 52, y + 58, 24, afford ? 1 : 0.4);
+      const icon = addItemSprite(this, id, CARD.x + 52, y + 58, false, afford ? 1 : 0.4);
+      if (icon) this.texts.push(icon); // cleared with the texts on the next draw
+      else drawItem(g, id, CARD.x + 52, y + 58, 24, afford ? 1 : 0.4);
       text(CARD.x + 100, y + 16, item.name, 24, afford ? '#ffffff' : '#7a6a98');
       text(CARD.x + 100, y + 48, SLOT_NAMES[item.slot], 15, '#b9a6d6');
       for (let c = 0; c < item.cost; c++) drawCrystal(g, CARD.x + CARD.w - 24 - c * 22, y + 26, 7, afford ? 1 : 0.35);

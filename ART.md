@@ -46,8 +46,13 @@ drawing comes back. The full list, with exact sizes, is `ART` in `src/art.js`.
 | `plunger-coil` | 20 × 8 | 1 | top middle | One coil of the launcher's spring, tilted like a helix. Six are stacked down the rod, and the game squeezes the spring by spacing them closer, never by stretching. |
 | `plunger-base` | 26 × 6 | 1 | top middle | The gold mount the spring stands on. |
 | `platform` | 32 × 12 | 1 | left, row 4 | The gold exit platform, lying flat. Repeats seamlessly left to right and is tiled along the whole platform, the Firmament's gate floor included. The plate the demon stands on is rows 1–7, centred on row 4. |
+| `item-<id>` | about 48 × 48 | 1 | middle | A shop item on its shop card, e.g. `item-springheelShorts.png` (48 × 46). Ids are in `src/items.js`. An item without art is drawn in code. |
+| `item-<id>-small` | about 22 × 20 | 1 | middle | The same item in a HUD item slot (28 × 24) and on the title screen's note about the next climber's gift. |
 | `door` | 84 × 16 | 1 | the hinge pin, (8, 8) | The swinging exit door on Mortal Realm and the tables above it, lying flat with the door running right from its hinge; its far end is 74 px from the pin. The game turns it about the pin, and tints it gold while it blinks a warning before shutting. |
 | `doorway` | 20 × 72 | 2 | bottom middle | The back of the doorway, drawn behind the demon: the arch, the dark opening and the jamb the demon passes first. It stands on the exit platform at the shaft end. Frame 0 for an exit on the right, frame 1 for one on the left. |
+| `shield` | 14 × 56 | 1 | centre | A drop target as a golden shield seen side on, facing left (mirrored on the right). Only the Firmament has them (`shield@firmament`); other tables' targets are drawn in code. |
+| `gate-arch` | 158 × 159 | 1 | bottom middle | The Firmament's stone arch round the gate: four stepped cream ribs. Its opening is 120 wide, the round top 40 above the spring line, the spring line 100 above the gate floor. Stands in for the code-drawn peaked roof. |
+| `gate` | 54 × 132 | 1 | bottom left (the hinge) | One leaf of the Firmament's golden gate: gold scrollwork on a see-through ground, so the light inside shows through. Hinge on the left, arched top rising to where the leaves meet; mirrored for the right leaf. It narrows toward its hinge as it swings open. |
 | `doorway-front` | 20 × 72 | 2 | bottom middle | The front of the doorway, drawn over the demon: the jamb it passes second, so it walks through. Same canvas as `doorway`; frame 0 is the right jamb, frame 1 the left. |
 
 To add a new kind of sprite, add it to `ART` in `src/art.js` and draw it where the game draws
@@ -81,8 +86,19 @@ that thing now.
   fountain niche over it for `table@upper-top.png`: a marble Greek woman holding a dry terracotta
   jug in a mossy, ivy-hung arch over a dry basin, from a PixelLab image built into
   `art/pixel/garden-table/niche.png` by `art/pixel/garden-table/niche.mjs`).
+- `item-<id>.png` and `item-<id>-small.png` for all six items, drawn by `art/pixel/items.mjs`:
+  Springheel Shorts (golden, with steel springs coiled round the legs like the plungers), Hourglass
+  Shorts (plain, in the hourglass blue), Timeless Trousers (long, in the same blue), the Gilded Halo
+  (a whole gold halo with glints of light), the Cracked Halo (about a third broken away, with
+  snapped ends and a fallen shard) and the Spare Horns (the demon's horns from `src/hornArt.js`,
+  backlit by a see-through amber glow).
 - `door.png`: an oak plank bound by two black iron straps, on an iron hinge knuckle (drawn by
   `art/pixel/door.mjs`).
+- `gate-arch.png`, `wall@firmament.png`, `wall-joint@firmament.png`: pale cream stone in stepped ribs,
+  after a set of nested arches; the walls and their round bosses share the arch's profile (drawn
+  by `art/pixel/firmament.mjs`).
+- `shield@firmament.png`: a golden heater shield in profile, with a boss and a grip (drawn by `art/pixel/shield.mjs`).
+- `gate.png`: a leaf of wrought gold scrollwork, after a sunlit iron gate (drawn by `art/pixel/gate.mjs`).
 - `platform.png`, `doorway.png`, `doorway-front.png`: a riveted gold plate with a row of hanging teeth,
   and a pointed gold arch over a dark opening, split in two layers so the demon walks through it, in the brazier's golds (drawn by `art/pixel/exit.mjs`). Used on every table.
 - `wall@mortal-realm.png`, `wall-joint@mortal-realm.png`: a mossy dry-stone garden wall of thin grey

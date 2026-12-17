@@ -40,10 +40,17 @@ export function buildRun(seed = Math.floor(Math.random() * 2 ** 32), mode = 'eas
   generated(1);
   tables[tables.length - 1].art = 'upper-top'; // and so does the one just under the Firmament, with its fountain
   next(heavensGate);
+  // Easy covers the side drains below the Firmament, and takes the shields away from its gate,
+  // so a single hit opens a leaf there.
   const run = mode === 'hard' ? tables : tables.map((table, i) =>
-    i === tables.length - 1 ? table : { ...closeSideDrains(table), ballSave: EASY_SAVE });
+    i === tables.length - 1 ? withoutShields(table) : { ...closeSideDrains(table), ballSave: EASY_SAVE });
   for (const table of run) table.crystal = placeCrystal(table, rng);
   return run;
+}
+
+function withoutShields(table) {
+  if (!table.gates) return table;
+  return { ...table, targets: [], gates: table.gates.map((g) => ({ ...g, targets: [] })) };
 }
 
 const CRYSTAL_R = 9;

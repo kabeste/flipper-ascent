@@ -11,7 +11,7 @@ import { addSprite, artFor, faceLeft } from '../art.js';
 import { sfx, toggleMute, unlockAudio } from '../sfx.js';
 import { addBloom, addKeysButton, FONT, GOTHIC, gothicReady, onSpaceTap } from '../ui.js';
 import { Controls } from '../controls.js';
-import { ITEMS, castShop, drawItem, stockShops, takeBequest } from '../items.js';
+import { ITEMS, addItemSprite, castShop, drawItem, stockShops, takeBequest } from '../items.js';
 
 const LIVES = 3;
 const STAND = 26; // height of the standing demon's middle above its feet
@@ -145,6 +145,7 @@ export class GameScene extends Phaser.Scene {
     this.lifeSprites = head && Array.from({ length: LIVES }, (_, i) =>
       addSprite(this, head, VIEW_W - 28 - (LIVES - 1 - i) * 34, 29).setScrollFactor(0).setDepth(11));
     this.hudItems = this.add.graphics().setScrollFactor(0).setDepth(11);
+    this.hudItemSprites = {}; // worn items with art, by slot
     this.hudCrystals = text(38, 50, '', 18, '#bff4ff');
     this.slowTint = this.add.rectangle(VIEW_W / 2, VIEW_H / 2, VIEW_W, VIEW_H, 0x3a7aa8, 0.14)
       .setScrollFactor(0).setDepth(9).setVisible(false);
@@ -177,7 +178,16 @@ export class GameScene extends Phaser.Scene {
       const worn = this.gear[slot];
       const x = VIEW_W - 62 + i * 34;
       g.lineStyle(1, COLORS.hudLine, 1).strokeRoundedRect(x - 14, 50, 28, 24, 4);
-      if (worn) drawItem(g, worn.id, x, 62, 9, worn.charged ? 1 : 0.3);
+      // The worn item's sprite, swapped when the item changes; drawn in code if it has no art.
+      let sprite = this.hudItemSprites[slot];
+      if (sprite && sprite.itemId !== worn?.id) { sprite.destroy(); sprite = null; }
+      if (!sprite && worn) {
+        sprite = addItemSprite(this, worn.id, x, 62, true);
+        if (sprite) { sprite.itemId = worn.id; sprite.setScrollFactor(0).setDepth(11); }
+      }
+      this.hudItemSprites[slot] = sprite;
+      if (sprite) sprite.setAlpha(worn.charged ? 1 : 0.3);
+      else if (worn) drawItem(g, worn.id, x, 62, 9, worn.charged ? 1 : 0.3);
     });
   }
 

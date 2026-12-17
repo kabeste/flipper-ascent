@@ -70,12 +70,26 @@ export function lowerHalf({ left, right, outlanes = false, chute = true }) {
   return { walls, slings, wall, centerX, drains, pivots: [pivot, { x: mirror(pivot.x), y: pivot.y }] };
 }
 
+const LID_SLOPE = 0.5; // how steeply Easy mode's drain lids fall toward the field (drop per px across)
+
 /**
  * Easy mode: a stone lid over each side drain. It only blocks from above, so a demon arriving
- * still pops up through it, but nothing drains down it.
+ * still pops up through it, but nothing drains down it. It slopes down from the table's side wall
+ * to the top of the drain's divider, so a ball landing on it rolls off into the inlane instead of
+ * resting there.
  */
 export function closeSideDrains(table) {
-  const lids = table.drains.map(({ x0, x1, y }) => ({ ax: x0, ay: y, bx: x1, by: y, r: 3, oneWay: true, nx: 0, ny: -1, solid: true }));
+  const mid = (F.left + F.right) / 2;
+  const lids = table.drains.map(({ x0, x1, y }) => {
+    // The end at the table's side is raised; the end on the divider, nearer the middle, stays put.
+    const outerLeft = Math.abs(x0 - mid) > Math.abs(x1 - mid);
+    const drop = (x1 - x0) * LID_SLOPE;
+    const [ay, by] = outerLeft ? [y - drop, y] : [y, y - drop];
+    const len = Math.hypot(x1 - x0, by - ay);
+    let [nx, ny] = [(by - ay) / len, -(x1 - x0) / len];
+    if (ny > 0) [nx, ny] = [-nx, -ny]; // blocks from above
+    return { ax: x0, ay, bx: x1, by, r: 3, oneWay: true, nx, ny, solid: true };
+  });
   return { ...table, walls: [...table.walls, ...lids] };
 }
 
@@ -184,27 +198,44 @@ function heavensGate(entry) {
   rightLedge(wall, entry); // so a ball coming round the top doesn't run straight down the right wall
 
   // The gate: a peaked roof, a floor with a pointed underside, and a column of two drop
-  // targets on each side. One down lets the ball through; a jump needs both.
+  // targets on each side. Behind each column hangs a golden gate leaf: once both targets on
+  // its side are down, a hit swings it open, so it takes three hits to get in from one side.
   const [l, r, cx] = [215, 325, 270];
   const [top, floor] = [138, 250];
   const mid = (top + floor) / 2;
-  wall(l, top, cx, 108);
-  wall(cx, 108, r, top);
+  // The roof: where there's art, the stone arch round the gate draws it instead (src/tableView.js).
+  wall(l, top, cx, 108, { roof: true });
+  wall(cx, 108, r, top, { roof: true });
   wall(l, floor, cx, 290);
   wall(cx, 290, r, floor);
-  const column = (x) => [{ ax: x, ay: top, bx: x, by: mid, r: 3 }, { ax: x, ay: mid, bx: x, by: floor, r: 3 }];
+  // The targets are golden shields standing just outside the stone arch round the gate, and the
+  // shut gate leaves stop the ball at the arch's outer face. Ledges top and bottom close the gap
+  // between, so the ball can only reach a leaf through its side's shields.
+  const ARCH = 17; // the arch's thickness outside the gate (art/pixel/firmament.mjs)
+  const [sl, sr] = [l - ARCH - 13, r + ARCH + 13]; // the shield columns
+  const [fl, fr] = [l - ARCH + 2, r + ARCH - 2]; // where the shut leaves stop the ball
+  wall(sl, top, l, top, { roof: true });
+  wall(r, top, sr, top, { roof: true });
+  wall(sl, floor, l, floor);
+  wall(r, floor, sr, floor);
+  const column = (x) => [{ ax: x, ay: top, bx: x, by: mid, r: 4 }, { ax: x, ay: mid, bx: x, by: floor, r: 4 }];
 
   return {
     ...base,
     name: 'The Firmament',
     art: 'firmament', // which table's sprites to use (src/art.js)
-    theme: { wall: 0xf3e2b0, wallDim: 0x4a3c20, bumper: 0xf2c96e, title: '#f2c14e', target: 0xe8f6ff },
+    theme: { wall: 0xf3e2b0, wallDim: 0x4a3c20, bumper: 0xf2c96e, title: '#f2c14e', target: 0x6cc8ff },
     bumpers: [
       { x: 95, y: 330, r: 25 },
       { x: 445, y: 330, r: 25 },
       { x: 270, y: 470, r: 25 },
     ],
-    targets: [...column(l), ...column(r)],
+    targets: [...column(sl), ...column(sr)],
+    // The gate leaves, just inside each column: hinged at the side, meeting in the middle.
+    gates: [
+      { x: fl, ay: top, by: floor, r: 3, targets: [0, 1], side: -1, hinge: l },
+      { x: fr, ay: top, by: floor, r: 3, targets: [2, 3], side: 1, hinge: r },
+    ],
     targetReset: 30, // seconds before a dropped target pops back up
     jumpReach: 30, // how much further up and down the uncurled demon reaches than the ball
     platform: { ax: l, bx: r, y: floor, r: 4, openX: cx, dir: 0, shaftX: cx },

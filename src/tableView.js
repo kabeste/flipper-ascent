@@ -28,6 +28,13 @@ export class TableView {
     const floor = artFor('table', art);
     // The floor art has its rounded corner top left; mirror it where the table's is top right.
     if (floor) addSprite(scene, floor, FIELD.left, FIELD.top + offsetY).setFlipX(exitSide(this.table) === 'left');
+    // The Firmament's stone arch round the gate, behind the gate leaves and the light. It stands
+    // in for the peaked roof, so the roof isn't drawn as wall where it's there.
+    const archArt = this.table.gates ? artFor('gate-arch', art) : null;
+    if (archArt) {
+      for (const w of this.table.walls) if (w.roof) w.hidden = true;
+      addSprite(scene, archArt, this.table.platform.openX, this.table.platform.y + offsetY);
+    }
     const wall = artFor('wall', art);
     if (wall) this.layWalls(scene, wall, artFor('wall-joint', art), offsetY);
     const plate = artFor('platform', art);
@@ -40,6 +47,17 @@ export class TableView {
     if (p.dir) this.exitPlunger = Plunger.make(scene, p.shaftX, p.y + 1 + offsetY);
     if (plate || door) this.layExit(scene, plate, door, artFor('doorway-front', art), offsetY);
     this.lanePlunger = this.table.lane ? Plunger.make(scene, FIELD.laneX, TABLE_H - 4 + offsetY) : null;
+    // The Firmament's gate leaves, hinged at each side and meeting in the middle. Laid before the
+    // targets and ball, over the light inside the gate.
+    const gateArt = this.table.gates ? artFor('gate', art) : null;
+    const p0 = this.table.platform;
+    this.gateSprites = gateArt && this.table.gates.map((gt) =>
+      faceLeft(addSprite(scene, gateArt, gt.hinge, p0.y - p0.r + offsetY), gt.side > 0));
+    // Drop targets drawn as sprites where the table has them (the Firmament's golden shields),
+    // facing outward from the middle.
+    const shield = this.table.targets?.length ? artFor('shield', art) : null;
+    this.targetSprites = shield && this.table.targets.map((t) =>
+      faceLeft(addSprite(scene, shield, (t.ax + t.bx) / 2, (t.ay + t.by) / 2 + offsetY), t.ax > FIELD.left + (FIELD.right - FIELD.left) / 2));
     this.gfx = scene.add.graphics({ y: offsetY });
     const bumper = artFor('bumper', art);
     const frames = bumper ? spec(bumper).frames ?? 1 : 1;
@@ -174,6 +192,7 @@ export class TableView {
       this.exitPlunger.set(p.y - p.r - EXIT_PAD + this.exitPress * EXIT_PAD + this.offsetY);
     }
     if (this.table.door) this.drawDoor(g, now);
+    if (this.table.gates) this.drawGates(g);
     if (this.table.targets) this.drawTargets(g, now);
     const k = this.sim.crystal;
     const bob = k ? k.y + Math.sin(now * 2.5) * 2 : 0;
@@ -193,11 +212,29 @@ export class TableView {
     });
   }
 
+  /** The gate leaves swing open toward you about their hinges, so they narrow as they open. */
+  drawGates(g) {
+    this.table.gates.forEach((gt, i) => {
+      const { swing } = this.sim.gates[i];
+      const sprite = this.gateSprites?.[i];
+      if (sprite) return sprite.setScale(1 - 0.85 * swing, 1);
+      if (swing < 1) g.lineStyle(gt.r * 2, COLORS.platform, 1 - swing).lineBetween(gt.x, gt.ay, gt.x, gt.by);
+    });
+  }
+
   /** Standing targets are solid; dropped ones are a faint outline that blinks before popping up. */
   drawTargets(g, now) {
     const { targets, theme } = this.table;
     this.sim.targets.forEach(({ up, timer }, i) => {
       const t = targets[i];
+      const sprite = this.targetSprites?.[i];
+      if (sprite) {
+        // Down, a shield is a faint ghost that blinks before it stands back up; hit, it flashes.
+        const blink = !up && timer < DOOR_WARNING && Math.sin(now * 20) > 0;
+        sprite.setAlpha(up ? 1 : blink ? 0.6 : 0.15);
+        if (up && (this.flash.target[i] || 0) > 0.3) sprite.setTintFill(0xffffff); else sprite.clearTint();
+        return;
+      }
       // Pulled in a little at each end, so neighbouring targets read as separate pieces.
       const len = Math.hypot(t.bx - t.ax, t.by - t.ay);
       const [ux, uy] = [((t.bx - t.ax) / len) * 4, ((t.by - t.ay) / len) * 4];

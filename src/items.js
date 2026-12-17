@@ -1,5 +1,6 @@
 // Things the demon can wear. Two slots, head and legs; buying for a full slot replaces what's there.
 // Placeholder names and looks: easy to change here.
+import { addSprite, artFor } from './art.js';
 import { HORN_COLORS, hornPair } from './hornArt.js';
 export const ITEMS = {
   crackedHalo: {
@@ -97,6 +98,15 @@ function drawPixels(g, { rows, colors }, x, y, px, alpha) {
     if (colors[ch] === undefined) return;
     g.fillStyle(colors[ch], alpha).fillRect(x0 + c * px, y0 + r * px, px, px);
   }));
+}
+
+/**
+ * An item's sprite, if it has art: `item-<id>.png` for the shop cards, `item-<id>-small.png` for the
+ * HUD's slots and the title screen. Null without art, so the caller can draw it in code instead.
+ */
+export function addItemSprite(scene, id, x, y, small, alpha = 1) {
+  const key = artFor(`item-${id}${small ? '-small' : ''}`);
+  return key ? addSprite(scene, key, x, y).setAlpha(alpha) : null;
 }
 
 export function drawItem(g, id, x, y, size = 10, alpha = 1) {

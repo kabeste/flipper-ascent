@@ -46,6 +46,7 @@ export const sfx = {
   jump: () => tone(260, 0.16, { type: 'triangle', vol: 0.45, slide: 420 }),
   launch: (p) => tone(120 + p * 200, 0.25, { type: 'sawtooth', vol: 0.25, slide: 600 }),
   step: () => tone(110, 0.04, { type: 'triangle', vol: 0.3 }),
+  gate: ({ open }) => tone(open ? 520 : 300, 0.25, { type: 'triangle', vol: 0.25, slide: open ? 260 : -120 }),
   door: (isOpen) => tone(isOpen ? 180 : 260, 0.18, { type: 'triangle', vol: 0.3, slide: isOpen ? 120 : -140 }),
   target: () => tone(520, 0.12, { type: 'square', vol: 0.2, slide: -300 }),
   targetUp: () => tone(300, 0.08, { type: 'triangle', vol: 0.15, slide: 200 }),

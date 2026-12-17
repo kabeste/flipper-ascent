@@ -291,22 +291,21 @@ export class GameScene extends Phaser.Scene {
     if (type === 'escaped') this.sim.arrive(); // should never happen; don't strand the player
   }
 
-  /** Sparks, a shake and a moment's freeze on bumpers, slingshots and good flipper hits. */
+  /** Sparks and a moment's freeze on bumpers, slingshots and good flipper hits. Only the horde shakes the screen. */
   impact(type, value) {
     const b = this.sim.ball;
     const speed = Math.hypot(b.vx, b.vy);
     const kinds = {
-      bumper: { stop: 0.06, shake: 0.0035, strength: 0.6 + speed / 4000 },
-      sling: { stop: 0.035, shake: 0.002, strength: 0.4 + speed / 5000 },
-      flipperHit: { stop: value > 900 ? 0.04 : 0, shake: value > 900 ? 0.002 : 0, strength: Math.min(1, value / 1500) },
-      target: { stop: 0.03, shake: 0.0015, strength: 0.4 },
+      bumper: { stop: 0.06, strength: 0.6 + speed / 4000 },
+      sling: { stop: 0.035, strength: 0.4 + speed / 5000 },
+      flipperHit: { stop: value > 900 ? 0.04 : 0, strength: Math.min(1, value / 1500) },
+      target: { stop: 0.03, strength: 0.4 },
     };
     const k = kinds[type];
     if (!k) return;
     this.sparks.burst(b.x, b.y + this.view.offsetY, k.strength);
     if (this.reduced) return;
     this.hitStop = Math.max(this.hitStop, k.stop);
-    if (k.shake) this.cameras.main.shake(70 + k.stop * 600, k.shake);
   }
 
   // ---------------------------------------------------------------- moving between tables

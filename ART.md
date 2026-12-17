@@ -35,6 +35,8 @@ drawing comes back. The full list, with exact sizes, is `ART` in `src/art.js`.
 | `demon-walk` | 24 × 36 | 4, 10 fps, loops | 12, 9 | Walking right along a platform. Feet on row 34: the game holds a standing demon's position 26 px above the floor. |
 | `demon-stand` | 24 × 36 | 1 | 12, 9 | Standing, facing right, lined up with `demon-walk`. |
 | `angel` | 48 × 60 | 4, 9 fps, loops | 33, 24 | The redeemed demon: light blue, big white wings, halo, flapping. Origin lined up with `demon-stand`'s so the head doesn't jump. |
+| `title-demon` | 89 × 109 | 5, 6 fps, loops | 45, 55 (middle of the body) | The demon in the title screen's gold circle: the same chibi as `demon-stand`, big, facing right, breathing and swaying its tail. The game bobs it gently. |
+| `title-demon-wink` | 89 × 109 | 17, 8 fps, once | 45, 55 | Every few seconds between idle loops: the title demon turns its head to face you, smirks, winks and turns back. Lined up with `title-demon` and starts and ends on its pose. Without it, the demon only idles. |
 | `horde` | 28 × 28 | any, loops | middle | One head in the horde's pile, curled up like the demon. Without it, the pile uses `demon-ball`. Heads sit 20 px apart in rows 12 px apart (3 rows in play, 4 on the title screen), darkened with depth, each bobbing, swaying and turning on its own. The grabbing arms are still drawn in code. |
 | `wall` | 32 × 20 | 1 | middle | A stretch of wall, lying flat: its length runs left to right and repeats seamlessly. Tiled along every wall, turned to its angle and centred on it, so it stands as a pillar on the side walls and bends into an arch rib round the curved top corner. Symmetric top to bottom. |
 | `wall-joint` | 28 × 28 | 1 | middle | A carved stone boss, drawn where walls meet at an angle and where a wall ends. Seen from the front, symmetric. |
@@ -52,6 +54,10 @@ that thing now.
   first lower table, with the fire glow only at the bottom, round the flippers.
 - Both come from three PixelLab bands (`art/pixel/inferno-table/`), stacked or tiled, toned down
   and cut to the playfield by `art/pixel/inferno-table.mjs`; rerun it after swapping a band.
+- `title-demon.png`, `title-demon-wink.png`: the chibi demon drawn big for the title screen, a PixelLab
+  still of it standing (made with the small sprites as reference) and two PixMiniMax animations of it,
+  idling and turning to wink, cut to one box by `art/pixel/title-demon.mjs` from the frames in
+  `art/pixel/title-demon/`.
 - `wall@inferno.png`, `wall-joint@inferno.png`: a clustered gothic pillar with a carved ring, and a
   round carved boss with an ember at its heart, from two PixelLab images (`art/pixel/inferno-wall/`)
   turned into a seamless strip and a symmetric boss by `art/pixel/inferno-wall.mjs`.
@@ -63,5 +69,4 @@ that thing now.
 ## Not on the list yet
 
 Still drawn only in code: slingshots, the exit platform, Mortal Realm's door, drop
-targets, the pipes between tables, the HUD, items and shop cards, and the demon on the title
-screen.
+targets, the pipes between tables, the HUD, and items and shop cards.

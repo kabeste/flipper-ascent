@@ -55,7 +55,7 @@ Keys go by position on the keyboard, not the character they type, so the control
 - **Effects:**
   - **Air:** heat haze wavers over the screen and embers drift up on the Inferno and the two tables above it. Mortal Realm has a little of both plus pale dust motes, and the tables above it have only the dust.
   - **Ball:** it stretches along its path when fast and flattens for a moment on impact, with fading after-images behind it that turn blue-grey once the jump is spent.
-  - **Hits:** bumpers, slingshots, drop targets and flipper hits throw sparks. Bumpers, slingshots, targets and hard flipper hits also freeze the action for 30–60 ms with a small screen shake.
+  - **Hits:** bumpers, slingshots, drop targets and flipper hits throw sparks. Bumpers, slingshots, targets and hard flipper hits also freeze the action for 30–60 ms. Only being caught by the horde shakes the screen.
   - **Reduce effects:** a box at the top right of the title screen (click or F), remembered between visits. It turns off the haze, shake, freeze and after-images, and thins the sparks and embers.
 
 ## Plan

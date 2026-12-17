@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { VIEW_W, VIEW_H, COLORS } from '../constants.js';
 import { drawUncurled } from '../demon.js';
 import { drawHorde, hordeSprites } from '../horde.js';
-import { loadArt, setUpArt } from '../art.js';
+import { addSprite, loadArt, present, setUpArt } from '../art.js';
 import { unlockAudio } from '../sfx.js';
 import { addBloom, FONT, onSpaceTap } from '../ui.js';
 import { drawKeyboard } from './KeysScene.js';
@@ -49,6 +49,9 @@ export class TitleScene extends Phaser.Scene {
     this.atmosphere = new Atmosphere(this);
     this.atmosphere.setHeat(1);
     this.gfx = this.add.graphics();
+    // The demon in the circle: its sprite if there is one, else the code drawing in update().
+    this.demon = present.has('title-demon') ? addSprite(this, 'title-demon', cx, 420) : null;
+    if (this.demon && present.has('title-demon-wink')) this.winkLater();
     this.horde = hordeSprites(this, { x0: 0, width: VIEW_W, rows: 4 });
     this.input.keyboard.on('keydown', unlockAudio);
     onSpaceTap(this, () => this.scene.start('Game'));
@@ -89,16 +92,31 @@ export class TitleScene extends Phaser.Scene {
     draw();
   }
 
+  /** Every few seconds the demon turns to the player, smirks and winks, then goes back to idling. */
+  winkLater() {
+    this.time.delayedCall(Phaser.Math.Between(4000, 6000), () => {
+      this.demon.play('title-demon-wink');
+      this.demon.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
+        this.demon.play('title-demon');
+        this.winkLater();
+      });
+    });
+  }
+
   update() {
     const now = this.time.now / 1000;
     this.atmosphere.update(now);
     const g = this.gfx;
     g.clear();
-    g.save();
-    g.translateCanvas(VIEW_W / 2, 420);
-    g.scaleCanvas(3, 3);
-    drawUncurled(g, 0, Math.sin(now * 1.6) * 1.5, COLORS.demon, 1, 'walk', now * 3);
-    g.restore();
+    const bob = Math.sin(now * 1.6) * 1.5;
+    if (this.demon) this.demon.y = 420 + Math.round(bob); // whole pixels, so the art stays crisp
+    else {
+      g.save();
+      g.translateCanvas(VIEW_W / 2, 420);
+      g.scaleCanvas(3, 3);
+      drawUncurled(g, 0, bob, COLORS.demon, 1, 'walk', now * 3);
+      g.restore();
+    }
     drawHorde(g, now, { y: VIEW_H - 85, x0: 0, spacing: 20, count: 28, sprites: this.horde });
   }
 }

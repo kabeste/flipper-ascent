@@ -41,6 +41,9 @@ export const ART = {
   'demon-stand': { w: 24, h: 36, origin: [12, 9], note: 'Standing, facing right, lined up with demon-walk. Used for the moment before walking off and for climbing out of the horde.' },
   angel: { w: 48, h: 60, frames: 4, fps: 9, origin: [33, 24], note: 'The redeemed demon, light blue with big white wings and a halo, flapping. Faces right; floats up off the top of the screen. Origin lined up with demon-stand\'s, so the head stays put.' },
 
+  'title-demon': { w: 89, h: 109, frames: 5, fps: 6, origin: [45, 55], note: 'The demon on the title screen, in the gold circle (about 190 px across): the same chibi, big and standing, facing right, breathing and swaying its tail. Origin at the middle of the body; the game bobs it gently.' },
+  'title-demon-wink': { w: 89, h: 109, frames: 17, fps: 8, loop: false, origin: [45, 55], note: 'Played now and then between idle loops: the title demon turns its head to face the viewer, smirks, winks and turns back. Same box and origin as title-demon, and it starts and ends on its first frame, so nothing jumps.' },
+
   // The horde
   horde: { w: 28, h: 28, note: 'One head in the horde\'s pile, curled up like the demon. Without it the pile uses demon-ball. Rows of heads 20 px apart, darker with depth, each churning on its own; the arms that grab you are still drawn in code.' },
 };

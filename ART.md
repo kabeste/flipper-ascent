@@ -17,9 +17,10 @@ drawing comes back. The full list, with exact sizes, is `ART` in `src/art.js`.
 - **Per table:** `bumper@inferno.png` is used in the Inferno only; `bumper.png` everywhere
   else. Table keys: `inferno`, `lower` (the first generated table above the Inferno),
   `lower-top` (the generated table just below Mortal Realm), `mortal-realm`, `upper` (the two
-  above it), `firmament`. Any sprite can have per-table versions. Tables with nothing of their
-  own borrow (`SHARES` in `src/art.js`): `lower-top` from `lower`, and `lower` from `inferno`, so
-  `bumper@inferno.png` dresses all three lower tables.
+  above it), `upper-top` (the one just under the Firmament), `firmament`. Any sprite can have per-table versions. Tables with nothing of their
+  own borrow (`SHARES` in `src/art.js`): `lower-top` from `lower`, `lower` from `inferno`,
+  `upper-top` from `upper`, and `upper` from `mortal-realm`, so `bumper@inferno.png` dresses all three lower tables and
+  `wall@mortal-realm.png` the two upper ones too.
 - A PNG whose name isn't on the list is ignored, with a warning in the browser console.
 
 ## The list
@@ -45,6 +46,7 @@ drawing comes back. The full list, with exact sizes, is `ART` in `src/art.js`.
 | `plunger-coil` | 20 × 8 | 1 | top middle | One coil of the launcher's spring, tilted like a helix. Six are stacked down the rod, and the game squeezes the spring by spacing them closer, never by stretching. |
 | `plunger-base` | 26 × 6 | 1 | top middle | The gold mount the spring stands on. |
 | `platform` | 32 × 12 | 1 | left, row 4 | The gold exit platform, lying flat. Repeats seamlessly left to right and is tiled along the whole platform, the Firmament's gate floor included. The plate the demon stands on is rows 1–7, centred on row 4. |
+| `door` | 84 × 16 | 1 | the hinge pin, (8, 8) | The swinging exit door on Mortal Realm and the tables above it, lying flat with the door running right from its hinge; its far end is 74 px from the pin. The game turns it about the pin, and tints it gold while it blinks a warning before shutting. |
 | `doorway` | 20 × 72 | 2 | bottom middle | The back of the doorway, drawn behind the demon: the arch, the dark opening and the jamb the demon passes first. It stands on the exit platform at the shaft end. Frame 0 for an exit on the right, frame 1 for one on the left. |
 | `doorway-front` | 20 × 72 | 2 | bottom middle | The front of the doorway, drawn over the demon: the jamb it passes second, so it walks through. Same canvas as `doorway`; frame 0 is the right jamb, frame 1 the left. |
 
@@ -71,8 +73,20 @@ that thing now.
   (drawn by `art/pixel/crystal.mjs`).
 - `flipper.png`: hot steel just out of the forge, glowing orange to cherry red with forged bevels,
   flakes of scale and a cold iron pivot pin; 4 frames of slow heat shimmer (drawn by `art/pixel/flipper.mjs`).
+- `bumper@mortal-realm.png`: a tuft of overgrown garden, a leafy mound with grass, weeds, a vine,
+  wildflowers and two flapping butterflies, for Mortal Realm and the tables above it (drawn by
+  `art/pixel/garden-bumper.mjs`).
+- `table@mortal-realm.png`: an old garden path of worn cobblestones with moss in the joints, for
+  Mortal Realm and the tables above it (drawn by `art/pixel/garden-table.mjs`, which also lays the
+  fountain niche over it for `table@upper-top.png`: a marble Greek woman holding a dry terracotta
+  jug in a mossy, ivy-hung arch over a dry basin, from a PixelLab image built into
+  `art/pixel/garden-table/niche.png` by `art/pixel/garden-table/niche.mjs`).
+- `door.png`: an oak plank bound by two black iron straps, on an iron hinge knuckle (drawn by
+  `art/pixel/door.mjs`).
 - `platform.png`, `doorway.png`, `doorway-front.png`: a riveted gold plate with a row of hanging teeth,
   and a pointed gold arch over a dark opening, split in two layers so the demon walks through it, in the brazier's golds (drawn by `art/pixel/exit.mjs`). Used on every table.
+- `wall@mortal-realm.png`, `wall-joint@mortal-realm.png`: a mossy dry-stone garden wall of thin grey
+  slabs, and a round fieldstone with a cap of moss, for Mortal Realm (drawn by `art/pixel/mortal-wall.mjs`).
 - `wall@inferno.png`, `wall-joint@inferno.png`: a clustered gothic pillar with a carved ring, and a
   round carved boss with an ember at its heart, from two PixelLab images (`art/pixel/inferno-wall/`)
   turned into a seamless strip and a symmetric boss by `art/pixel/inferno-wall.mjs`.
@@ -83,5 +97,5 @@ that thing now.
 
 ## Not on the list yet
 
-Still drawn only in code: slingshots, Mortal Realm's door, drop
+Still drawn only in code: slingshots, drop
 targets, the pipes between tables, the HUD, and items and shop cards.

@@ -46,6 +46,8 @@ export class TableView {
     this.bumperSprites = bumper && this.table.bumpers.map((b, i) => addSprite(scene, bumper, b.x, b.y + offsetY, { startFrame: (i * 2) % frames }));
     const flipper = artFor('flipper', art);
     this.flipperSprites = flipper && sim.flippers.map(() => addSprite(scene, flipper));
+    const doorArt = this.table.door ? artFor('door', art) : null;
+    this.doorSprite = doorArt ? addSprite(scene, doorArt) : null;
     const crystal = artFor('crystal', art);
     this.crystalSprite = crystal && sim.crystal ? addSprite(scene, crystal) : null;
   }
@@ -215,6 +217,13 @@ export class TableView {
     const tip = this.sim.doorTip;
     const { timer, isOpen } = this.sim.door;
     const blink = isOpen && timer < DOOR_WARNING && Math.sin(now * 20) > 0;
+    if (this.doorSprite) {
+      // The wooden door turns about its hinge; it glows gold while it blinks a warning before shutting.
+      const angle = Math.atan2(tip.y - t.y, tip.x - t.x);
+      this.doorSprite.setPosition(t.x, t.y + this.offsetY).setRotation(angle);
+      if (blink) this.doorSprite.setTint(COLORS.platform); else this.doorSprite.clearTint();
+      return;
+    }
     const color = isOpen && !blink ? COLORS.platform : COLORS.door;
     g.lineStyle(t.r * 2, color, 1).lineBetween(t.x, t.y, tip.x, tip.y);
     g.fillStyle(color, 1).fillCircle(tip.x, tip.y, t.r).fillCircle(t.x, t.y, 7);

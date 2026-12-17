@@ -18,7 +18,7 @@ Climb 7 stacked tables: **The Inferno → 2 generated → Mortal Realm → 2 gen
 - **The Inferno** (hand-made): launch lane on the right, 3 bumpers, exit platform on the right. Teaches the air-jump.
 - **Mortal Realm** (hand-made): side drains and a centre drain, exit on the left behind a door that opens when hit and shuts again after 60 s.
 - **The Firmament** (hand-made): side and centre drains, 3 bumpers, the gate in the middle walled in by two columns of two drop targets. One target down lets the ball in; a jump needs both in a column down. Targets reset after 30 s.
-- **Generated tables:** a new set every run, built from a seed. Side and centre drains, an exit platform on the left or right, up to 3 bumpers and sometimes one bank of 4 drop targets; about 1 in 20 has no obstacles. Everything keeps at least 2 ball widths from everything else. Only seeds the simulated players found fair ship (`tools/vet.js` writes `src/seeds.js`, easiest first): 20–45% of bot balls escape the two below Mortal Realm, 10–20% the two above it. Each run takes its two tables per stretch from the easier half of the list in Easy, the harder half in Hard, and puts the easier one first.
+- **Generated tables:** a new set every run, built from a seed. Side and centre drains, an exit platform on the left or right, up to 3 bumpers and sometimes one bank of 4 drop targets; about 1 in 20 has no obstacles. The two above Mortal Realm also have its swinging door across the exit, to be knocked open. Everything keeps at least 2 ball widths from everything else. Only seeds the simulated players found fair ship (`tools/vet.js` writes `src/seeds.js`, easiest first): 20–45% of bot balls escape the two below Mortal Realm, 10–20% the two above it. Each run takes its two tables per stretch from the easier half of the list in Easy, the harder half in Hard, and puts the easier one first.
 - **Difficulty:** one early run was beaten first try, but playtesters mostly found it hard, so there are two modes (below), defaulting to Easy.
 
 ## Modes
@@ -27,7 +27,7 @@ Chosen at the bottom of the title screen (click, or ← / →), remembered betwe
 
 - **Easy:** the side drains are covered on every table except the Firmament (a one-way lid you can still pop up through), the ball save lasts 12 s and touching a flipper doesn't end it, and the generated tables come from the easier half of the list.
 - **Hard:** side drains open, the 6 s ball save, and the generated tables from the harder half.
-- Bot escape rates, flippers only, from `node tools/modes.js`: Easy 50 / 73 / 55 / 36 / 54 / 50 / 15% from the Inferno up; Hard 50 / 19 / 23 / 10 / 16 / 19 / 13%.
+- Bot escape rates, flippers only, from `node tools/modes.js`: Easy 50 / 73 / 55 / 36 / 39 / 35 / 15% from the Inferno up; Hard 50 / 19 / 23 / 10 / 8 / 8 / 13%. (The upper two were 54 / 50% and 16 / 19% before they got doors.)
 
 ## Losing
 - Drain from any table above the Inferno: fall through the ceiling hatch of the table below and climb it again. No life lost, and no air-jump until a flipper, bumper or slingshot recharges it.

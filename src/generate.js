@@ -102,7 +102,20 @@ const TIERS = [
 /** A playable generated table: the seed's layout, entered from `entry`, dressed for its tier. */
 export function generatedTable(seed, tier, entry) {
   const t = TIERS[tier];
-  return { ...generateLayout(seed), name: t.names[seed % t.names.length], theme: t.theme, art: tier ? 'upper' : 'lower', entry };
+  const layout = generateLayout(seed);
+  // Above Mortal Realm the exit has Mortal Realm's swinging door: knock it open to get out.
+  const door = tier ? exitDoor(layout.exit) : undefined;
+  return { ...layout, name: t.names[seed % t.names.length], theme: t.theme, art: tier ? 'upper' : 'lower', entry, door };
+}
+
+/**
+ * The door across the exit alcove, as in Mortal Realm: hinged at the tip of the alcove's roof,
+ * hanging straight down when shut and swinging up under the roof when knocked open.
+ */
+export function exitDoor(exit) {
+  const x = 148 + 4; // the roof's tip, just past the platform's open end
+  const door = { x, y: 154, len: 70, r: 4, closed: Math.PI / 2, open: Math.PI + 0.4, speed: 9, openFor: 60 };
+  return exit === 'left' ? door : { ...door, x: F.left + F.right - x, open: -0.4 };
 }
 
 /** Clear space between two capsules (circles are capsules with both ends together). */

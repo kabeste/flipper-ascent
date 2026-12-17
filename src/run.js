@@ -38,6 +38,7 @@ export function buildRun(seed = Math.floor(Math.random() * 2 ** 32), mode = 'eas
   tables[tables.length - 1].art = 'lower-top'; // the floor just below Mortal Realm dresses differently
   next(purgatory);
   generated(1);
+  tables[tables.length - 1].art = 'upper-top'; // and so does the one just under the Firmament, with its fountain
   next(heavensGate);
   const run = mode === 'hard' ? tables : tables.map((table, i) =>
     i === tables.length - 1 ? table : { ...closeSideDrains(table), ballSave: EASY_SAVE });

@@ -13,7 +13,7 @@ import Phaser from 'phaser';
 export const ART_SCALE = 1;
 
 /** The table keys a sprite can be specialised for: bumper@inferno, table@upper, ... */
-export const TABLE_ART = ['inferno', 'lower', 'lower-top', 'mortal-realm', 'upper', 'firmament'];
+export const TABLE_ART = ['inferno', 'lower', 'lower-top', 'mortal-realm', 'upper', 'upper-top', 'firmament'];
 
 /*
  * Each entry: w x h is one frame in art pixels (drawn at ART_SCALE). frames > 1 means a sprite
@@ -33,6 +33,7 @@ export const ART = {
   platform: { w: 32, h: 12, origin: [0, 4], note: 'The gold exit platform, lying flat: repeats seamlessly left to right and is tiled along the whole platform. The plate the demon stands on is rows 1-7, centred on row 4 (the platform line); anything below can hang down.' },
   doorway: { w: 20, h: 72, frames: 2, still: true, origin: [10, 72], note: 'The back of the doorway over the way through to the shaft, drawn behind the demon: the arch, the dark opening and the jamb the demon passes first. Its bottom middle sits on the exit platform at the shaft end. Frame 0 for an exit on the right, frame 1 for one on the left.' },
   'doorway-front': { w: 20, h: 72, frames: 2, still: true, origin: [10, 72], note: 'The front of the doorway, drawn over the demon: the jamb it passes second, so it walks through. Same canvas as the doorway; frame 0 is the right jamb, frame 1 the left.' },
+  door: { w: 84, h: 16, origin: [8, 8], note: 'The swinging exit door, lying flat with its hinge pin at the origin and the door running right from it. Its far end is 74 px from the pin. The game turns it about the pin.' },
   'wall-joint': { w: 28, h: 28, note: 'A stone capital or boss, drawn where two walls meet at an angle and where a wall ends. Seen from the front, symmetric.' },
   bumper: { w: 64, h: 64, frames: 4, fps: 8, note: 'A bumper. The round part should be 50 px across, the bumper in play; glow and flames can spill over.' },
   flipper: { w: 96, h: 32, frames: 4, fps: 6, origin: [14, 16], note: 'The left flipper, lying flat and pointing right, pivot at the origin. The right one is this, mirrored. In play it is 88 x 22 px.' },
@@ -97,7 +98,7 @@ export function artFor(base, tableArt) {
 }
 
 /** Tables with no art of their own borrow from these: the floor below Mortal Realm, then the other lower tables, dress like the Inferno. */
-const SHARES = { 'lower-top': 'lower', lower: 'inferno' };
+const SHARES = { 'lower-top': 'lower', lower: 'inferno', 'upper-top': 'upper', upper: 'mortal-realm' };
 
 /** A sprite for `key`, scaled and anchored as the art list says, playing its animation. */
 export function addSprite(scene, key, x = 0, y = 0, { startFrame = 0 } = {}) {

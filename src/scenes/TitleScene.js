@@ -7,7 +7,8 @@ import { unlockAudio } from '../sfx.js';
 import { addBloom, FONT, onSpaceTap } from '../ui.js';
 import { drawKeyboard } from './KeysScene.js';
 import { ITEMS, bequest, drawItem } from '../items.js';
-import { getMode, setMode } from '../settings.js';
+import { getMode, reducedEffects, setMode, setReducedEffects } from '../settings.js';
+import { Atmosphere } from '../effects.js';
 
 export class TitleScene extends Phaser.Scene {
   constructor() {
@@ -43,7 +44,10 @@ export class TitleScene extends Phaser.Scene {
     const start = text(cx, gift ? 886 : 866, 'Press Space', 28, '#ffffff');
     this.tweens.add({ targets: start, alpha: 0.35, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.addModeToggle(cx, gift ? 926 : 914);
+    this.addEffectsToggle();
 
+    this.atmosphere = new Atmosphere(this);
+    this.atmosphere.setHeat(1);
     this.gfx = this.add.graphics();
     this.horde = hordeSprites(this, { x0: 0, width: VIEW_W, rows: 4 });
     this.input.keyboard.on('keydown', unlockAudio);
@@ -74,8 +78,20 @@ export class TitleScene extends Phaser.Scene {
     draw();
   }
 
+  /** Reduce effects, top right: a box to tick, by click or the F key. Remembered. */
+  addEffectsToggle() {
+    const label = this.add.text(VIEW_W - 16, 18, '', { fontFamily: FONT, fontSize: '16px', color: '#9a8ab4' })
+      .setOrigin(1, 0).setInteractive({ useHandCursor: true });
+    const draw = () => label.setText(`${reducedEffects() ? '☑' : '☐'} Reduce effects (F)`).setColor(reducedEffects() ? '#f2c14e' : '#9a8ab4');
+    const flip = () => { setReducedEffects(!reducedEffects()); this.scene.restart(); }; // so the title shows the change too
+    label.on('pointerdown', flip);
+    this.input.keyboard.on('keydown-F', flip);
+    draw();
+  }
+
   update() {
     const now = this.time.now / 1000;
+    this.atmosphere.update(now);
     const g = this.gfx;
     g.clear();
     g.save();

@@ -2,7 +2,8 @@ import Phaser from 'phaser';
 import { VIEW_W, VIEW_H, HUD_H, TABLE_H, TABLE_GAP, FIELD, PHYS, COLORS } from '../constants.js';
 import { Sim } from '../sim.js';
 import { buildRun } from '../run.js';
-import { getMode } from '../settings.js';
+import { getMode, reducedEffects } from '../settings.js';
+import { Atmosphere, Sparks } from '../effects.js';
 import { TableView, PLUNGER_TRAVEL, drawCrystal } from '../tableView.js';
 import { drawAngel, drawCurled, drawUncurled } from '../demon.js';
 import { drawHorde, hordeSprites } from '../horde.js';
@@ -19,6 +20,7 @@ const STACK = TABLE_H + TABLE_GAP; // distance from one table to the next
 const GONE = { x: 0, y: 5000, pose: 'curled', dir: 1 };
 const SLOW_TIME = 3; // seconds of slowed time from an hourglass item
 const SLOW_RATE = 0.35; // how fast the game runs meanwhile
+const SQUASH_TIME = 0.12; // seconds the ball stays flattened after an impact
 
 /** World position of table i: each sits above the last. */
 const offsetOf = (i) => -i * STACK;
@@ -46,17 +48,31 @@ export class GameScene extends Phaser.Scene {
     this.gear = { head: null, legs: null }; // worn items: { id, charged }
     this.shops = stockShops();
     this.slowLeft = 0;
+    this.hitStop = 0; // seconds the action freezes for on a big hit
+    this.reduced = reducedEffects();
+    this.squash = null; // the ball flattening after an impact
+    this.lastV = { x: 0, y: 0 };
 
     this.cameras.main.setScroll(0, -HUD_H);
     addBloom(this);
     this.tables.slice(1).forEach((to, i) => this.drawPipe(this.tables[i], to, offsetOf(i)));
     this.demonGfx = this.add.graphics();
+    this.atmosphere = new Atmosphere(this);
+    this.sparks = new Sparks(this);
     // Demon sprites where the art list has them, one per pose, shown one at a time.
     this.demonSprites = {};
+    const ballKey = artFor('demon-ball');
+    // After-images trailing a fast ball: flat silhouettes, fading.
+    this.ghosts = ballKey && !this.reduced ? Array.from({ length: 5 }, () =>
+      addSprite(this, ballKey).setVisible(false).setTintMode(Phaser.TintModes.FILL)) : [];
+    this.history = [];
     for (const pose of ['ball', 'leap', 'walk', 'stand']) {
       const key = artFor(`demon-${pose}`);
       if (key) this.demonSprites[pose] = addSprite(this, key).setVisible(false);
     }
+    // The ball sits in a box that is turned and scaled to squash and stretch it, while the
+    // sprite inside keeps rolling.
+    if (this.demonSprites.ball) this.ballBox = this.add.container(0, 0, [this.demonSprites.ball]).setVisible(false);
     if (artFor('angel')) this.demonSprites.angel = addSprite(this, 'angel').setVisible(false);
     // A spent ball is drained of colour: grey with a cold blue cast, like the code drawing's demonSpent.
     if (this.demonSprites.ball) {
@@ -220,13 +236,17 @@ export class GameScene extends Phaser.Scene {
 
   update(_t, deltaMs) {
     const real = Math.min(deltaMs, 50) / 1000;
+    // Hit-stop: everything holds still for a moment on a big hit.
+    const frozen = this.hitStop > 0;
+    this.hitStop = Math.max(0, this.hitStop - real);
     this.slowLeft = Math.max(0, this.slowLeft - real);
     this.slowTint.setVisible(this.slowLeft > 0);
     this.slowCount.setVisible(this.slowLeft > 0).setText(`${Math.ceil(this.slowLeft)}`);
     // Each second starts big and shrinks back.
     this.slowCount.setScale(1 + 0.25 * (this.slowLeft % 1));
-    const dt = this.slowLeft > 0 ? real * SLOW_RATE : real;
+    const dt = frozen ? 0 : this.slowLeft > 0 ? real * SLOW_RATE : real;
     const now = this.time.now / 1000;
+    this.atmosphere.update(now);
     const k = this.keys;
     const { sim } = this;
     sim.left = this.controls.isDown('left');
@@ -255,6 +275,7 @@ export class GameScene extends Phaser.Scene {
   handle({ type, value }) {
     sfx[type]?.(value);
     this.view.hit(type, value);
+    this.impact(type, value);
     if (type === 'landed') this.ascend();
     if (type === 'saved') this.trail = []; // popped back up the entry drain
     if (type === 'crystal') {
@@ -268,6 +289,24 @@ export class GameScene extends Phaser.Scene {
       else this.fall();
     }
     if (type === 'escaped') this.sim.arrive(); // should never happen; don't strand the player
+  }
+
+  /** Sparks, a shake and a moment's freeze on bumpers, slingshots and good flipper hits. */
+  impact(type, value) {
+    const b = this.sim.ball;
+    const speed = Math.hypot(b.vx, b.vy);
+    const kinds = {
+      bumper: { stop: 0.06, shake: 0.0035, strength: 0.6 + speed / 4000 },
+      sling: { stop: 0.035, shake: 0.002, strength: 0.4 + speed / 5000 },
+      flipperHit: { stop: value > 900 ? 0.04 : 0, shake: value > 900 ? 0.002 : 0, strength: Math.min(1, value / 1500) },
+      target: { stop: 0.03, shake: 0.0015, strength: 0.4 },
+    };
+    const k = kinds[type];
+    if (!k) return;
+    this.sparks.burst(b.x, b.y + this.view.offsetY, k.strength);
+    if (this.reduced) return;
+    this.hitStop = Math.max(this.hitStop, k.stop);
+    if (k.shake) this.cameras.main.shake(70 + k.stop * 600, k.shake);
   }
 
   // ---------------------------------------------------------------- moving between tables
@@ -288,6 +327,12 @@ export class GameScene extends Phaser.Scene {
     for (const worn of Object.values(this.gear)) if (worn && ITEMS[worn.id].recharges) worn.charged = true;
     this.applyGear();
     place(this.sim);
+    this.lastV = { x: this.sim.ball.vx, y: this.sim.ball.vy };
+    this.squash = null;
+    this.hideGhosts();
+    // Hot and hazy below Mortal Realm, cooling there, still air above.
+    const art = this.table.art;
+    this.atmosphere.setHeat(art === 'mortal-realm' ? 0.5 : ['inferno', 'lower', 'lower-top'].includes(art) ? 1 : 0);
     this.updateHud();
   }
 
@@ -453,7 +498,7 @@ export class GameScene extends Phaser.Scene {
     this.crystals = 0;
     const a = this.actor = { x: Phaser.Math.Clamp(this.sim.ball.x, 45, 420), y: FIELD.hordeY + 5, pose: 'leap', dir: 1 };
     this.tweens.add({ targets: this, surge: 1, duration: 160, ease: 'Quad.easeOut' });
-    this.cameras.main.shake(260, 0.006);
+    if (!this.reduced) this.cameras.main.shake(260, 0.006);
     this.tweens.chain({
       targets: a,
       tweens: [
@@ -516,15 +561,64 @@ export class GameScene extends Phaser.Scene {
    * Shows the demon's sprite for `pose` at (x, y) in the current table and hides the rest.
    * Returns false when there's no sprite for that pose, so the code drawing is used instead.
    */
-  showDemon(pose, x, y, { dir = 1, rotation = 0, spent = false } = {}) {
+  showDemon(pose, x, y, { dir = 1, rotation = 0, spent = false, shape = null } = {}) {
     const sprites = this.demonSprites;
     for (const s of Object.values(sprites)) s.setVisible(false);
+    this.ballBox?.setVisible(false);
     const sprite = sprites[pose];
     if (!sprite) return false;
+    if (pose === 'ball') {
+      // Squash and stretch: the box turns to the axis and scales; the sprite inside rolls.
+      const { axis = 0, sx = 1, sy = 1 } = shape ?? {};
+      this.ballBox.setVisible(true).setPosition(x, y + this.view.offsetY).setRotation(axis).setScale(sx, sy);
+      sprite.setVisible(true).setPosition(0, 0).setRotation(rotation - axis);
+      this.spentFilter.active = spent;
+      return true;
+    }
     sprite.setVisible(true).setPosition(x, y + this.view.offsetY).setRotation(rotation);
-    if (pose !== 'ball') faceLeft(sprite, dir < 0);
-    else this.spentFilter.active = spent;
+    faceLeft(sprite, dir < 0);
     return true;
+  }
+
+  /**
+   * How the ball is squashed or stretched this frame: stretched along its path when fast,
+   * flattened against whatever it just hit (a sudden change of velocity) for a moment after.
+   */
+  ballShape(b, dt) {
+    const dvx = b.vx - this.lastV.x;
+    const dvy = b.vy - this.lastV.y;
+    const dv = Math.hypot(dvx, dvy);
+    if (dt > 0) {
+      if (dv > 450) this.squash = { t: SQUASH_TIME, amount: Math.min(0.3, dv / 4500), axis: Math.atan2(dvy, dvx) };
+      this.lastV = { x: b.vx, y: b.vy };
+    }
+    if (this.squash && this.squash.t > 0) {
+      const k = this.squash.t / SQUASH_TIME;
+      this.squash.t -= dt;
+      return { axis: this.squash.axis, sx: 1 - this.squash.amount * k, sy: 1 + this.squash.amount * 0.7 * k };
+    }
+    const speed = Math.hypot(b.vx, b.vy);
+    const sx = 1 + Math.min(0.22, speed / 7000);
+    return { axis: Math.atan2(b.vy, b.vx), sx, sy: 1 / sx };
+  }
+
+  /** Fading silhouettes along the ball's recent path, when it's moving fast. */
+  drawGhosts(b, y, spent) {
+    this.history.push({ x: b.x, y: y + this.view.offsetY, r: this.spin });
+    if (this.history.length > 12) this.history.shift();
+    const speed = Math.hypot(b.vx, b.vy);
+    const fade = Phaser.Math.Clamp((speed - 250) / 900, 0, 1);
+    this.ghosts.forEach((ghost, i) => {
+      const at = this.history[this.history.length - 2 - i];
+      if (!at || !fade) return ghost.setVisible(false);
+      ghost.setVisible(true).setPosition(at.x, at.y).setRotation(at.r)
+        .setTint(spent ? 0x8a9ac0 : 0xd02a40).setAlpha(0.32 * fade * (1 - i / this.ghosts.length));
+    });
+  }
+
+  hideGhosts() {
+    this.history = [];
+    for (const ghost of this.ghosts) ghost.setVisible(false);
   }
 
   drawDemon(dt, now) {
@@ -532,6 +626,7 @@ export class GameScene extends Phaser.Scene {
     g.clear();
     g.y = this.view.offsetY;
     if (this.actor) {
+      this.hideGhosts();
       const { x, y, pose, dir, glow } = this.actor;
       const sprite = { curled: 'ball', angel: 'angel', stand: 'stand', leap: 'leap' }[pose] ?? 'walk';
       if (!this.showDemon(sprite, x, y, { dir })) {
@@ -545,6 +640,7 @@ export class GameScene extends Phaser.Scene {
     const { sim } = this;
     if (!sim.active) {
       this.showDemon(null);
+      this.hideGhosts();
       return;
     }
     const b = sim.ball;
@@ -552,14 +648,22 @@ export class GameScene extends Phaser.Scene {
     // Crimson means the jump is ready; grey means it's spent until a flipper or bumper is hit.
     const color = b.canJump || sim.inLane ? COLORS.demon : COLORS.demonSpent;
 
-    this.trail.push({ x: b.x, y });
-    if (this.trail.length > 10) this.trail.shift();
-    this.trail.forEach((t, i) => g.fillStyle(color, 0.03 * i).fillCircle(t.x, t.y, PHYS.ballR * (i / 10)));
+    const spent = color !== COLORS.demon;
+    if (!this.ballBox) {
+      // The code drawing's trail of fading circles.
+      this.trail.push({ x: b.x, y });
+      if (this.trail.length > 10) this.trail.shift();
+      this.trail.forEach((t, i) => g.fillStyle(color, 0.03 * i).fillCircle(t.x, t.y, PHYS.ballR * (i / 10)));
+    }
 
     this.spin += (b.vx / PHYS.ballR) * dt * 0.5;
+    const shape = this.ballShape(b, dt);
     if (b.uncurl > 0) {
+      this.hideGhosts();
       if (!this.showDemon('leap', b.x, y, { dir: b.jumpDir })) drawUncurled(g, b.x, y, COLORS.demon, b.jumpDir, 'leap');
-    } else if (!this.showDemon('ball', b.x, y, { rotation: this.spin, spent: color !== COLORS.demon })) {
+    } else if (this.showDemon('ball', b.x, y, { rotation: this.spin, spent, shape: sim.inLane ? null : shape })) {
+      if (dt > 0) this.drawGhosts(b, y, spent);
+    } else {
       drawCurled(g, b.x, y, PHYS.ballR, color, this.spin);
     }
   }

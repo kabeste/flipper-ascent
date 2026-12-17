@@ -112,6 +112,7 @@ export class Sim {
 
     const b = this.ball;
     b.sinceFlipper += h;
+    for (const f of this.flippers) f.hitCool = Math.max(0, (f.hitCool ?? 0) - h);
     this.save = Math.max(0, this.save - h);
     b.uncurl = Math.max(0, b.uncurl - h);
     b.vy += PHYS.gravity * h;
@@ -244,6 +245,12 @@ export class Sim {
       const hit = collideCapsule(b, f.pivot.x, f.pivot.y, f.tip.x, f.tip.y, FLIPPER.r0, FLIPPER.r1, 0.25,
         (t) => ({ x: f.tvx * t, y: f.tvy * t }));
       if (hit > 0) {
+        // A real hit: a swing, or a ball arriving fast. Not a ball resting in the cradle.
+        const swinging = Math.hypot(f.tvx, f.tvy) > 50;
+        if (hit > 300 && (swinging || b.sinceFlipper > 0.15) && !(f.hitCool > 0)) {
+          f.hitCool = 0.2;
+          this.emit('flipperHit', hit);
+        }
         this.recharge(b);
         b.sinceFlipper = 0;
         if (this.table.ballSave?.untilFlip !== false) this.save = 0;

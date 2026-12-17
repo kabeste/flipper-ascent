@@ -52,6 +52,11 @@ Keys go by position on the keyboard, not the character they type, so the control
 - **Readability rule:** backdrops stay dim, anything you can hit is bright. Never lose the ball.
 - **Art:** recolored public-domain Doré *Divine Comedy* engravings or generated art for backdrops; table parts are glowing shapes drawn in code. The demon, horde and angel are drawn in code for now; pixel-art animations may replace them later.
 - **Sound:** one licensed loop and a handful of effects.
+- **Effects:**
+  - **Air:** heat haze wavers over the screen and embers drift up on the Inferno and the two tables above it. Mortal Realm has a little of both plus pale dust motes, and the tables above it have only the dust.
+  - **Ball:** it stretches along its path when fast and flattens for a moment on impact, with fading after-images behind it that turn blue-grey once the jump is spent.
+  - **Hits:** bumpers, slingshots, drop targets and flipper hits throw sparks. Bumpers, slingshots, targets and hard flipper hits also freeze the action for 30–60 ms with a small screen shake.
+  - **Reduce effects:** a box at the top right of the title screen (click or F), remembered between visits. It turns off the haze, shake, freeze and after-images, and thins the sparks and embers.
 
 ## Plan
 1. **Day 1:** port the ball, flippers and launcher from Flipper Frenzy into a grey box; add the air-jump and top platform and make them feel good.

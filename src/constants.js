@@ -61,7 +61,7 @@ export const COLORS = {
   bg: 0x0a0612,
   hudLine: 0x3a1a5c,
   flipper: 0xff3b5c,
-  sling: 0x2fd6b5,
+  sling: 0x6245b0, // the lit purple of the cape in the McBaldiee angel
   platform: 0xf2c14e,
   door: 0xe8f0f8,
   horde: HORDE,

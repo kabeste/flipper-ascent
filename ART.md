@@ -40,6 +40,9 @@ drawing comes back. The full list, with exact sizes, is `ART` in `src/art.js`.
 | `horde` | 28 × 28 | any, loops | middle | One head in the horde's pile, curled up like the demon. Without it, the pile uses `demon-ball`. Heads sit 20 px apart in rows 12 px apart (3 rows in play, 4 on the title screen), darkened with depth, each bobbing, swaying and turning on its own. The grabbing arms are still drawn in code. |
 | `wall` | 32 × 20 | 1 | middle | A stretch of wall, lying flat: its length runs left to right and repeats seamlessly. Tiled along every wall, turned to its angle and centred on it, so it stands as a pillar on the side walls and bends into an arch rib round the curved top corner. Symmetric top to bottom. |
 | `wall-joint` | 28 × 28 | 1 | middle | A carved stone boss, drawn where walls meet at an angle and where a wall ends. Seen from the front, symmetric. |
+| `platform` | 32 × 12 | 1 | left, row 4 | The gold exit platform, lying flat. Repeats seamlessly left to right and is tiled along the whole platform, the Firmament's gate floor included. The plate the demon stands on is rows 1–7, centred on row 4. |
+| `doorway` | 20 × 72 | 2 | bottom middle | The back of the doorway, drawn behind the demon: the arch, the dark opening and the jamb the demon passes first. It stands on the exit platform at the shaft end. Frame 0 for an exit on the right, frame 1 for one on the left. |
+| `doorway-front` | 20 × 72 | 2 | bottom middle | The front of the doorway, drawn over the demon: the jamb it passes second, so it walks through. Same canvas as `doorway`; frame 0 is the right jamb, frame 1 the left. |
 
 To add a new kind of sprite, add it to `ART` in `src/art.js` and draw it where the game draws
 that thing now.
@@ -58,6 +61,8 @@ that thing now.
   still of it standing (made with the small sprites as reference) and two PixMiniMax animations of it,
   idling and turning to wink, cut to one box by `art/pixel/title-demon.mjs` from the frames in
   `art/pixel/title-demon/`.
+- `platform.png`, `doorway.png`, `doorway-front.png`: a riveted gold plate with a row of hanging teeth,
+  and a pointed gold arch over a dark opening, split in two layers so the demon walks through it, in the brazier's golds (drawn by `art/pixel/exit.mjs`). Used on every table.
 - `wall@inferno.png`, `wall-joint@inferno.png`: a clustered gothic pillar with a carved ring, and a
   round carved boss with an ember at its heart, from two PixelLab images (`art/pixel/inferno-wall/`)
   turned into a seamless strip and a symmetric boss by `art/pixel/inferno-wall.mjs`.
@@ -68,5 +73,5 @@ that thing now.
 
 ## Not on the list yet
 
-Still drawn only in code: slingshots, the exit platform, Mortal Realm's door, drop
+Still drawn only in code: slingshots, Mortal Realm's door, drop
 targets, the pipes between tables, the HUD, and items and shop cards.

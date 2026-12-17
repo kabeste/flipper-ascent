@@ -28,7 +28,10 @@ export class TableView {
     if (floor) addSprite(scene, floor, FIELD.left, FIELD.top + offsetY).setFlipX(exitSide(this.table) === 'left');
     const wall = artFor('wall', art);
     if (wall) this.layWalls(scene, wall, artFor('wall-joint', art), offsetY);
-    this.drawFixed(scene.add.graphics({ y: offsetY }), !!wall);
+    const plate = artFor('platform', art);
+    const door = artFor('doorway', art);
+    this.drawFixed(scene.add.graphics({ y: offsetY }), !!wall, { plate: !!plate, door: !!door });
+    if (plate || door) this.layExit(scene, plate, door, artFor('doorway-front', art), offsetY);
     this.gfx = scene.add.graphics({ y: offsetY });
     const bumper = artFor('bumper', art);
     const frames = bumper ? spec(bumper).frames ?? 1 : 1;
@@ -75,7 +78,25 @@ export class TableView {
     }
   }
 
-  drawFixed(g, stone = false) {
+  /**
+   * The exit in gold sprites: the platform plate tiled along its length, and the doorway in two
+   * layers, the back behind the demon and the front jamb over it, so the demon walks through.
+   */
+  layExit(scene, plate, door, front, offsetY) {
+    const p = this.table.platform;
+    const [x0, x1] = p.dir ? [Math.min(p.openX, p.shaftX + p.dir * 18), Math.max(p.openX, p.shaftX + p.dir * 18)] : [p.ax, p.bx];
+    if (plate) {
+      const { h, origin, scale = ART_SCALE } = spec(plate);
+      scene.add.tileSprite(x0, p.y + offsetY, (x1 - x0) / scale, h, plate).setOrigin(0, origin[1] / h).setScale(scale);
+    }
+    if (!door || !p.dir) return;
+    const frame = p.dir > 0 ? 0 : 1;
+    addSprite(scene, door, p.doorX, p.y - p.r + offsetY).setFrame(frame);
+    // Above the demon (depth 0) and the table, below the effects and the HUD.
+    if (front) addSprite(scene, front, p.doorX, p.y - p.r + offsetY).setFrame(frame).setDepth(1);
+  }
+
+  drawFixed(g, stone = false, exitArt = {}) {
     const { walls, platform: p, theme } = this.table;
     // Thick dim stroke with a thin bright core, unless the walls are stone sprites.
     for (const [w, c] of stone ? [] : [[9, theme.wallDim], [3, theme.wall]]) {
@@ -89,13 +110,15 @@ export class TableView {
       // A gate in the middle of the table: light pouring down onto a gold floor.
       const top = Math.min(...this.table.targets.map((t) => t.ay));
       for (let i = 0; i < 6; i++) g.fillStyle(GLOW, 0.05).fillRect(p.ax + i * 6, top, p.bx - p.ax - i * 12, p.y - top);
-      g.lineStyle(p.r * 2, COLORS.platform, 1).lineBetween(p.ax, p.y, p.bx, p.y);
+      if (!exitArt.plate) g.lineStyle(p.r * 2, COLORS.platform, 1).lineBetween(p.ax, p.y, p.bx, p.y);
       return;
     }
     // The exit: a gold platform and a doorway through to the shaft.
-    g.fillStyle(COLORS.bg, 1).fillRect(p.doorX - 6, p.y - 68, 12, 64);
-    g.lineStyle(2, COLORS.platform, 0.8).strokeRect(p.doorX - 6, p.y - 68, 12, 64);
-    g.lineStyle(p.r * 2, COLORS.platform, 1).lineBetween(p.openX, p.y, p.shaftX + p.dir * 18, p.y);
+    if (!exitArt.door) {
+      g.fillStyle(COLORS.bg, 1).fillRect(p.doorX - 6, p.y - 68, 12, 64);
+      g.lineStyle(2, COLORS.platform, 0.8).strokeRect(p.doorX - 6, p.y - 68, 12, 64);
+    }
+    if (!exitArt.plate) g.lineStyle(p.r * 2, COLORS.platform, 1).lineBetween(p.openX, p.y, p.shaftX + p.dir * 18, p.y);
   }
 
   hit(type, i) {

@@ -182,10 +182,52 @@ P.back0 = 'ff8a1f22';
 
 const out = (name, img) => writePng(new URL(`../../assets/sprites/${name}.png`, import.meta.url), img);
 // Each item: its shop-card sprite and its small one.
+/**
+ * A diaper, the way Stinker wears them: seen from the front, rounded along the top, puffy, with
+ * leg openings curving up to a narrow crotch. Lit from the top left. `emblem` adds a small gold
+ * hourglass on the front (the Timeless diaper, to tell it from the plain blue one).
+ */
+function diaper(w, h, [c0, c1, c2, c3], emblem = false) {
+  const r = Math.max(2, Math.round(w * 0.14)); // the rounded top corners
+  // The leg openings: ellipses cut up from each bottom corner, leaving a narrow crotch between.
+  const lx = w * 0.29, ly = h * 0.46;
+  const cx = (w - 1) / 2;
+  const inside = (x, y) => {
+    if (y < 1 || y > h - 2 || x < 1 || x > w - 2) return false;
+    const dx = Math.abs(x - cx), hw = w / 2 - 1;
+    if (y < r + 1 && dx > hw - r && Math.hypot(dx - (hw - r), r + 1 - y) > r) return false;
+    for (const ox of [0.5, w - 1.5]) if (((x - ox) / lx) ** 2 + ((y - (h - 1.5)) / ly) ** 2 < 1) return false;
+    return true;
+  };
+  const g = grid(w, h, (x, y) => {
+    if (!inside(x, y)) return null;
+    // Puffy: brightest toward the top left, rounding off darker at every edge.
+    const edge = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => !inside(x + a, y + b)).length;
+    const d = Math.hypot((x - w * 0.3) / w, (y - h * 0.25) / h);
+    let t = 3.1 - d * 3.2 - edge * 0.9;
+    // The cuff round each leg opening, a shade darker.
+    for (const ox of [0.5, w - 1.5]) if (((x - ox) / (lx + 1.6)) ** 2 + ((y - (h - 1.5)) / (ly + 1.6)) ** 2 < 1) t -= 0.7;
+    return [c0, c1, c2, c3][Math.max(0, Math.min(3, Math.round(t)))];
+  });
+  if (emblem) {
+    // A little gold hourglass, centred on the front.
+    const ex = Math.round(cx), ey = Math.round(h * 0.36), k = w > 30 ? 3 : 2;
+    for (let i = -k; i <= k; i++) {
+      const span = Math.abs(i);
+      for (let j = -span; j <= span; j++) {
+        const yy = ey + i, xx = ex + j;
+        if (g[yy]?.[xx] && g[yy][xx] !== 'out') g[yy][xx] = Math.abs(i) === k ? 'gold1' : i < 0 ? 'gold3' : 'gold2';
+      }
+    }
+  }
+  return toImage(g);
+}
+
 const ITEMS = {
-  springheelShorts: [shorts(48, 46, 4), shorts(22, 20, 2)],
-  hourglassShorts: [shorts(48, 32, 0, BLUE), shorts(22, 15, 0, BLUE)], // short, next to the trousers
-  timelessTrousers: [shorts(40, 52, 0, BLUE, true), shorts(18, 22, 0, BLUE, true)],
+  // The legs items are diapers in their colours: gold springs, blue slows time.
+  springheelShorts: [diaper(46, 34, GOLD), diaper(22, 16, GOLD)],
+  hourglassShorts: [diaper(46, 34, BLUE), diaper(22, 16, BLUE)],
+  timelessTrousers: [diaper(46, 34, BLUE, true), diaper(22, 16, BLUE, true)],
   gildedHalo: [halo(48, 26, 0), halo(24, 14, 0)],
   crackedHalo: [halo(48, 26, 0.27), halo(24, 14, 0.27)],
   spareHorns: [horns(30), horns(14)],

@@ -16,15 +16,15 @@ export const ITEMS = {
     text: 'The horde takes these instead of a life.',
   },
   springheelShorts: {
-    name: 'Springheel Shorts', slot: 'legs', cost: 1, power: 'doubleJump',
+    name: 'Springheel Diaper', slot: 'legs', cost: 1, power: 'doubleJump',
     text: 'Two air-jumps before you need a flipper or bumper again.',
   },
   hourglassShorts: {
-    name: 'Hourglass Shorts', slot: 'legs', cost: 1, power: 'slow',
-    text: 'Press Enter to slow time once. Then they crumble.',
+    name: 'Hourglass Diaper', slot: 'legs', cost: 1, power: 'slow',
+    text: 'Press Enter to slow time once. Then it crumbles.',
   },
   timelessTrousers: {
-    name: 'Timeless Trousers', slot: 'legs', cost: 3, power: 'slow', recharges: true,
+    name: 'Timeless Diaper', slot: 'legs', cost: 3, power: 'slow', recharges: true,
     text: 'Press Enter to slow time, once on every table you enter.',
   },
 };

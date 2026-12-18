@@ -88,12 +88,12 @@ Finish one before starting the next. The game must be shippable after each.
 | Cracked Halo | Head | 1 | Saves one drain, then shatters |
 | Gilded Halo | Head | 3 | Saves one drain on every table you enter, even after a fall |
 | Spare Horns | Head | 2 | The horde takes these instead of a life |
-| Springheel Shorts | Legs | 1 | Two air-jumps between touches |
-| Hourglass Shorts | Legs | 1 | Enter slows time for 3 s, once |
-| Timeless Trousers | Legs | 3 | Enter slows time for 3 s, once on every table you enter |
+| Springheel Diaper | Legs | 1 | Two air-jumps between touches |
+| Hourglass Diaper | Legs | 1 | Enter slows time for 3 s, once |
+| Timeless Diaper | Legs | 3 | Enter slows time for 3 s, once on every table you enter |
 
 - A saved drain pops you back up where you entered that table (back into the launcher in the Inferno).
-- **Worn items show on Stinker.** Its diaper is purple when no legs item is worn, gold with Springheel Shorts and the hourglass blue with Hourglass Shorts or Timeless Trousers. A head item sits on its head: the Cracked Halo (about a third broken away), the Gilded Halo, or Spare Horns (a second pair). The title screen's Stinker wears the item cast down for the next climber.
+- **Worn items show on Stinker.** Its diaper is purple when no legs item is worn, gold with the Springheel Diaper and the hourglass blue with the Hourglass or Timeless Diaper. A head item sits on its head: the Cracked Halo (about a third broken away), the Gilded Halo, or Spare Horns (a second pair). The title screen's Stinker wears the item cast down for the next climber.
 - **The Brink of Heaven:** after the Firmament, if you have crystals left, a last shop offers one item at each price (1, 2 and 3). Cast one down into the Inferno and the next climber starts wearing it; the title screen says which. It's kept in the browser until the next run takes it. With no crystals left, the win screen shows instead. Either way the run ends on the title screen.
 
 ## Out of scope

@@ -47,7 +47,7 @@ drawing comes back. The full list, with exact sizes, is `ART` in `src/art.js`.
 | `plunger-coil` | 20 × 8 | 1 | top middle | One coil of the launcher's spring, tilted like a helix. Six are stacked down the rod, and the game squeezes the spring by spacing them closer, never by stretching. |
 | `plunger-base` | 26 × 6 | 1 | top middle | The gold mount the spring stands on. |
 | `platform` | 32 × 12 | 1 | left, row 4 | The gold exit platform, lying flat. Repeats seamlessly left to right and is tiled along the whole platform, the Firmament's gate floor included. The plate the demon stands on is rows 1–7, centred on row 4. |
-| `item-<id>` | about 48 × 48 | 1 | middle | A shop item on its shop card, e.g. `item-springheelShorts.png` (48 × 46). Ids are in `src/items.js`. An item without art is drawn in code. |
+| `item-<id>` | about 48 × 48 | 1 | middle | A shop item on its shop card, e.g. `item-springheelShorts.png` (46 × 34). Ids are in `src/items.js`. An item without art is drawn in code. |
 | `item-<id>-small` | about 22 × 20 | 1 | middle | The same item in a HUD item slot (28 × 24) and on the title screen's note about the next climber's gift. |
 | `door` | 84 × 16 | 1 | the hinge pin, (8, 8) | The swinging exit door on Mortal Realm and the tables above it, lying flat with the door running right from its hinge; its far end is 74 px from the pin. The game turns it about the pin, and tints it gold while it blinks a warning before shutting. |
 | `doorway` | 20 × 72 | 2 | bottom middle | The back of the doorway, drawn behind the demon: the arch, the dark opening and the jamb the demon passes first. It stands on the exit platform at the shaft end. Frame 0 for an exit on the right, frame 1 for one on the left. |
@@ -74,8 +74,8 @@ that thing now.
   PixMiniMax animations of it (idle, smile, yawn, blink; the three extras pinned to end on the still).
   Cut to one box by `art/pixel/stinker.mjs` from `art/pixel/stinker/front*.png`.
 - The diaper is purple in the art. The game recolours it at load for the legs item worn (`DIAPER_HUES`
-  in `src/art.js`): gold for Springheel Shorts, the hourglass blue for Hourglass Shorts and Timeless
-  Trousers. Only purple of the diaper's hue and strength changes; horns and the angel's blue don't.
+  in `src/art.js`): gold for the Springheel Diaper, the hourglass blue for the Hourglass and Timeless
+  Diaper. Only purple of the diaper's hue and strength changes; horns and the angel's blue don't.
   Any sprite whose entry says `diaper: true` gets the two copies.
 - The head items (`stinker-*.png`) are drawn in code by `art/pixel/stinker.mjs` (the spare horns are
   the HUD's horn glyph from `src/hornArt.js`). The same script finds the head in every frame of every
@@ -99,8 +99,9 @@ that thing now.
   jug in a mossy, ivy-hung arch over a dry basin, from a PixelLab image built into
   `art/pixel/garden-table/niche.png` by `art/pixel/garden-table/niche.mjs`).
 - `item-<id>.png` and `item-<id>-small.png` for all six items, drawn by `art/pixel/items.mjs`:
-  Springheel Shorts (golden, with steel springs coiled round the legs like the plungers), Hourglass
-  Shorts (plain, in the hourglass blue), Timeless Trousers (long, in the same blue), the Gilded Halo
+  the legs items as diapers seen from the front, like the one Stinker wears: Springheel Diaper gold,
+  Hourglass Diaper the hourglass blue, Timeless Diaper the same blue with a small gold hourglass on
+  the front; the Gilded Halo
   (a whole gold halo with glints of light), the Cracked Halo (about a third broken away, with
   snapped ends and a fallen shard) and the Spare Horns (the demon's horns from `src/hornArt.js`,
   backlit by a see-through amber glow).

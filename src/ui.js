@@ -1,5 +1,6 @@
 // Things every screen shares.
 import Phaser from 'phaser';
+import { isTouch, onTouchChange } from './touch.js';
 
 export const FONT = 'Georgia, serif';
 /** The slingshots' purple as a text colour, for the title screen and the keyboard. */
@@ -20,21 +21,29 @@ export function addBloom(scene) {
 }
 
 /**
- * Call `fn` when Space is pressed and then let go. Waiting for the release means a held key
- * can't skip a screen, or carry on and charge the launcher.
+ * Call `fn` when Space is pressed and then let go, or on a tap: anywhere by default, or only on
+ * the game object passed as `tap`. Waiting for the release, of a press that started here, means
+ * a held key or finger can't skip a screen, or carry on and charge the launcher.
  */
-export function onSpaceTap(scene, fn) {
+export function onSpaceTap(scene, fn, { tap = scene.input } = {}) {
   const key = scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
   let armed = false;
+  let tapArmed = false;
   const down = (_key, event) => { armed = armed || !event.repeat; };
-  const up = () => {
-    if (!armed) return;
+  const tapDown = () => { tapArmed = true; };
+  const finish = () => {
     key.off('down', down);
     key.off('up', up);
+    tap.off('pointerdown', tapDown);
+    tap.off('pointerup', tapUp);
     fn();
   };
+  const up = () => { if (armed) finish(); };
+  const tapUp = () => { if (tapArmed) finish(); };
   key.on('down', down);
   key.on('up', up);
+  tap.on('pointerdown', tapDown);
+  tap.on('pointerup', tapUp);
 }
 
 /**
@@ -69,5 +78,12 @@ export function addKeysButton(scene, x, y, { scale = 1, fixed = false } = {}) {
     scene.scene.launch('Keys', { from: scene.scene.key });
     scene.scene.pause();
   });
+  // Only for keyboard players: on touch the top bar has pause and mute in its place.
+  const show = () => {
+    g.setVisible(!isTouch());
+    if (zone.input) zone.input.enabled = !isTouch();
+  };
+  show();
+  onTouchChange(scene, show);
   return g;
 }

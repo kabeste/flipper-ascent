@@ -73,6 +73,8 @@ function sample(name, vol = 1) {
   src.start();
 }
 
+export const isMuted = () => muted;
+
 export function toggleMute() {
   muted = !muted;
   if (musicBus) musicBus.gain.setTargetAtTime(muted ? 0 : MUSIC_VOL, ctx.currentTime, 0.05);

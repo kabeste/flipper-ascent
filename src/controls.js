@@ -37,6 +37,9 @@ export class Controls {
     window.addEventListener('keydown', this.onKeyDown, true);
     window.addEventListener('keyup', this.onKeyUp, true);
     window.addEventListener('blur', this.onBlur);
+    // Phones switch apps without always blurring the window first.
+    this.onHidden = () => { if (document.hidden) this.onBlur(); };
+    document.addEventListener('visibilitychange', this.onHidden);
   }
 
   isDown(action) {
@@ -51,5 +54,6 @@ export class Controls {
     window.removeEventListener('keydown', this.onKeyDown, true);
     window.removeEventListener('keyup', this.onKeyUp, true);
     window.removeEventListener('blur', this.onBlur);
+    document.removeEventListener('visibilitychange', this.onHidden);
   }
 }

@@ -11,6 +11,8 @@ import { ITEMS, addItemSprite, bequest, drawItem } from '../items.js';
 import { addHeadItems, character, outfitKey, pickNext, placeHeadItem } from '../characters.js';
 import { bestTime, formatTime, getMode, reducedEffects, setMode, setReducedEffects } from '../settings.js';
 import { Atmosphere } from '../effects.js';
+import { drawTouchGuide } from '../touchGuide.js';
+import { isTouch, onTouchChange } from '../touch.js';
 
 /** Where the climber stands in the circle: a little above its middle, to leave room for its name. */
 const DEMON_Y = 410;
@@ -43,13 +45,32 @@ export class TitleScene extends Phaser.Scene {
       goldTitle(this, cx, 248, 'ASCENT', 92);
     });
     text(cx, 575, 'Climb out of the Inferno.\nThree falls into the horde and you are theirs.', 20, PURPLE).setLineSpacing(8);
-    drawKeyboard(this, 655); // the controls, shown on a keyboard
+    // The controls: on a keyboard, or a guide to the touch controls, whichever is in use.
+    const grab = (draw) => {
+      const before = new Set(this.children.list);
+      draw();
+      return this.children.list.filter((o) => !before.has(o));
+    };
+    const keyboard = grab(() => drawKeyboard(this, 655));
+    const guide = grab(() => drawTouchGuide(this, 650));
     // An item cast down by the last climber to reach Heaven waits for the next one.
     const gift = bequest();
     this.gift = gift;
     if (gift) this.giftNote = text(cx + 14, 852, '', 18, '#f2c14e'); // filled in by showClimber
-    const start = text(cx, gift ? 886 : 866, 'Press Space', 28, PURPLE);
+    const start = text(cx, gift ? 886 : 866, '', 28, PURPLE);
     this.tweens.add({ targets: start, alpha: 0.35, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    // On touch it's a button, with an outline to show it: the whole pill takes the tap.
+    const startPill = this.add.graphics();
+    startPill.lineStyle(2, COLORS.titlePurple, 0.9).strokeRoundedRect(cx - 110, start.y - 22, 220, 44, 12);
+    const startZone = this.add.zone(cx, start.y, 220, 44).setInteractive({ useHandCursor: true });
+    const showControls = () => {
+      const touch = isTouch();
+      for (const o of keyboard) o.setVisible(!touch);
+      for (const o of guide) o.setVisible(touch);
+      start.setText(touch ? 'Tap to start' : 'Press Space');
+      startPill.setVisible(touch);
+      this.drawEffects?.();
+    };
     this.addModeToggle(cx, gift ? 926 : 914);
     this.addEffectsToggle();
 
@@ -76,7 +97,9 @@ export class TitleScene extends Phaser.Scene {
     this.input.keyboard.on('keydown', unlockAudio);
     this.input.on('pointerdown', unlockAudio); // a click on the picker or a button starts the sound too
     playMusic('inferno'); // starts once the browser allows sound, with the first key or click
-    onSpaceTap(this, () => this.scene.start('Game'));
+    onSpaceTap(this, () => this.scene.start('Game'), { tap: startZone });
+    showControls();
+    onTouchChange(this, showControls);
   }
 
   /** Easy or Hard, chosen with a click or the arrow keys, and remembered. */
@@ -111,7 +134,9 @@ export class TitleScene extends Phaser.Scene {
   addEffectsToggle() {
     const label = this.add.text(VIEW_W - 16, 18, '', { fontFamily: FONT, fontSize: '16px', color: PURPLE })
       .setOrigin(1, 0).setInteractive({ useHandCursor: true });
-    const draw = () => label.setText(`${reducedEffects() ? '☑' : '☐'} Reduce effects (F)`).setColor(reducedEffects() ? '#f2c14e' : PURPLE);
+    const draw = () => label.setText(`${reducedEffects() ? '☑' : '☐'} Reduce effects${isTouch() ? '' : ' (F)'}`)
+      .setColor(reducedEffects() ? '#f2c14e' : PURPLE);
+    this.drawEffects = draw;
     const flip = () => { setReducedEffects(!reducedEffects()); this.scene.restart(); }; // so the title shows the change too
     label.on('pointerdown', flip);
     this.input.keyboard.on('keydown-F', flip);

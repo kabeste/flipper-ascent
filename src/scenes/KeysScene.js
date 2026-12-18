@@ -85,7 +85,7 @@ export class KeysScene extends Phaser.Scene {
   }
 }
 
-function flipper(g, x, y, dir, size = 1) {
+export function flipper(g, x, y, dir, size = 1) {
   const [px, py] = [x - dir * 16 * size, y - 3];
   const [tx, ty] = [x + dir * 14 * size, y + 6 * size];
   const len = Math.hypot(tx - px, ty - py);
@@ -100,7 +100,7 @@ function flipper(g, x, y, dir, size = 1) {
 }
 
 /** A curved arrow leaping up and to one side. */
-function jump(g, x, y, dir) {
+export function jump(g, x, y, dir) {
   const pts = [];
   for (let i = 0; i <= 8; i++) {
     const t = i / 8;
@@ -112,24 +112,24 @@ function jump(g, x, y, dir) {
 }
 
 /** An arrow up off a plunger. */
-function launch(g, x, y) {
+export function launch(g, x, y) {
   g.fillStyle(COLORS.platform, 1);
   g.fillRect(x - 12, y + 7, 24, 4);
   g.fillRect(x - 2, y - 4, 4, 11);
   g.fillTriangle(x, y - 12, x - 7, y - 3, x + 7, y - 3);
 }
 
-function hourglass(g, x, y) {
+export function hourglass(g, x, y) {
   g.fillStyle(0x7fe8ff, 1);
   g.fillTriangle(x - 6, y - 8, x + 6, y - 8, x, y);
   g.fillTriangle(x - 6, y + 8, x + 6, y + 8, x, y);
 }
 
-function pause(g, x, y) {
+export function pause(g, x, y) {
   g.fillStyle(SOFT, 1).fillRect(x - 5, y - 6, 3, 13).fillRect(x + 2, y - 6, 3, 13);
 }
 
-function mute(g, x, y) {
+export function mute(g, x, y) {
   g.fillStyle(SOFT, 1).fillRect(x - 7, y - 3, 4, 7).fillTriangle(x - 4, y, x + 2, y - 7, x + 2, y + 7);
   g.lineStyle(1.5, SOFT, 1).lineBetween(x + 4, y - 4, x + 9, y + 4).lineBetween(x + 9, y - 4, x + 4, y + 4);
 }

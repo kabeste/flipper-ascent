@@ -4,6 +4,7 @@ import { FONT } from '../ui.js';
 import { ITEMS, SLOT_NAMES, addItemSprite, castDown, drawItem } from '../items.js';
 import { drawCrystal } from '../tableView.js';
 import { sfx } from '../sfx.js';
+import { isTouch, onTouchChange } from '../touch.js';
 
 const CARD = { x: 50, w: VIEW_W - 100, h: 140, top: 300, gap: 18 };
 const LEAVE_Y = 830;
@@ -38,8 +39,15 @@ export class ShopScene extends Phaser.Scene {
     this.purse = this.add.text(cx + 14, 228, '', { fontFamily: FONT, fontSize: '22px', color: '#bff4ff' }).setOrigin(0, 0.5);
     this.gfx = this.add.graphics();
     this.texts = [];
-    this.add.text(cx, LEAVE_Y + 70, `↑ ↓  choose      SPACE or ENTER  ${shop.cast ? 'cast' : 'buy'}      ESC  leave`,
-      { fontFamily: FONT, fontSize: '15px', color: '#8a78a8' }).setOrigin(0.5);
+    const help = this.add.text(cx, LEAVE_Y + 70, '', { fontFamily: FONT, fontSize: '15px', color: '#8a78a8' }).setOrigin(0.5);
+    const word = () => {
+      help.setText(isTouch()
+        ? `Tap an item to ${shop.cast ? 'cast it down' : 'buy it'}, or Leave`
+        : `↑ ↓  choose      SPACE or ENTER  ${shop.cast ? 'cast' : 'buy'}      ESC  leave`);
+      this.draw?.();
+    };
+    onTouchChange(this, word);
+    this.wordHelp = word;
 
     // Mouse: click a card to choose and buy it, or Leave.
     shop.items.forEach((_id, i) => {
@@ -62,7 +70,7 @@ export class ShopScene extends Phaser.Scene {
     };
     window.addEventListener('keydown', onEnter, true);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => window.removeEventListener('keydown', onEnter, true));
-    this.draw();
+    this.wordHelp();
   }
 
   cardY(i) {
@@ -168,8 +176,8 @@ export class ShopScene extends Phaser.Scene {
       for (let c = 0; c < item.cost; c++) drawCrystal(g, CARD.x + CARD.w - 24 - c * 22, y + 26, 7, afford ? 1 : 0.35);
       const worn = game.gear[item.slot];
       const line = this.confirming === i && worn
-        ? `This replaces your ${ITEMS[worn.id].name}. Press again to buy.`
-        : item.text;
+        ? `This replaces your ${ITEMS[worn.id].name}. ${isTouch() ? 'Tap' : 'Press'} again to buy.`
+        : isTouch() ? item.text.replace('Press Enter', 'Tap the hourglass') : item.text;
       text(CARD.x + 100, y + 74, line, 15, this.confirming === i ? '#ff9aa8' : '#e9dcff', { wordWrap: { width: CARD.w - 120 } });
       if (state) {
         // Faded under a stamp: still there to see, but not for sale.

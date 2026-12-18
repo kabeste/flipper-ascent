@@ -12,6 +12,8 @@ import { addHeadItems, character, dressSprite, placeHeadItem } from '../characte
 import { playMusic, sfx, toggleMute, unlockAudio } from '../sfx.js';
 import { addBloom, addKeysButton, FONT, GOTHIC, gothicReady, onSpaceTap } from '../ui.js';
 import { Controls } from '../controls.js';
+import { TouchPad } from '../touchPad.js';
+import { isTouch, onTouchChange } from '../touch.js';
 import { ITEMS, addItemSprite, castShop, drawItem, stockShops, takeBequest } from '../items.js';
 
 const LIVES = 3;
@@ -213,17 +215,24 @@ export class GameScene extends Phaser.Scene {
     this.input.keyboard.on('keydown', unlockAudio);
     this.keys.mute.on('down', toggleMute);
 
+    // A flipper, jump or slow-time press, from a key or a finger.
+    const act = (action) => {
+      unlockAudio();
+      if (!this.scene.isActive()) return; // paused
+      if (action === 'jumpLeft') this.sim.jump(-1);
+      else if (action === 'jumpRight') this.sim.jump(1);
+      else if (action === 'slow') this.slowTime();
+      else sfx.flipper();
+    };
     // Flippers and jumps go by key position, so they work on any keyboard layout.
-    this.controls = new Controls({
-      onPress: (action) => {
-        unlockAudio();
-        if (!this.scene.isActive()) return; // paused
-        if (action === 'jumpLeft') this.sim.jump(-1);
-        else if (action === 'jumpRight') this.sim.jump(1);
-        else if (action === 'slow') this.slowTime();
-        else sfx.flipper();
-      },
-      onLostFocus: () => this.pause(),
+    this.controls = new Controls({ onPress: act, onLostFocus: () => this.pause() });
+    // And by touch, on phones and tablets (see touchPad.js).
+    this.pad = new TouchPad(this, {
+      onPress: act,
+      onPause: () => this.pause(),
+      onMute: toggleMute,
+      ready: () => this.sim.readyToLaunch && !this.isOver,
+      canSlow: () => !!this.wearing('slow')?.charged && this.slowLeft <= 0 && !this.isOver,
     });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.controls.destroy());
 
@@ -234,6 +243,7 @@ export class GameScene extends Phaser.Scene {
     const letGo = () => {
       this.input.keyboard.resetKeys();
       this.controls.releaseAll();
+      this.pad.releaseAll();
     };
     this.events.on(Phaser.Scenes.Events.RESUME, letGo);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off(Phaser.Scenes.Events.RESUME, letGo));
@@ -277,10 +287,16 @@ export class GameScene extends Phaser.Scene {
     this.atmosphere.update(now);
     const k = this.keys;
     const { sim } = this;
-    sim.left = this.controls.isDown('left');
-    sim.right = this.controls.isDown('right');
+    sim.left = this.controls.isDown('left') || this.pad.isDown('left');
+    sim.right = this.controls.isDown('right') || this.pad.isDown('right');
+    this.pad.draw(real, now);
 
-    if (k.space.isDown && sim.readyToLaunch) {
+    const pull = sim.readyToLaunch ? this.pad.pull : null;
+    if (pull !== null) {
+      // A finger pulling the launch lane down sets the charge directly, like a real plunger.
+      this.charging = true;
+      this.charge = pull;
+    } else if (k.space.isDown && sim.readyToLaunch) {
       this.charging = true;
       this.charge = Math.min(1, this.charge + dt * PHYS.chargeRate);
     } else if (this.charging) {
@@ -597,8 +613,12 @@ export class GameScene extends Phaser.Scene {
       this.add.rectangle(cx, VIEW_H / 2, VIEW_W, VIEW_H, COLORS.bg, 0.82),
       text(430, title, 36, color),
       text(490, line, 22, '#e9dcff'),
-      text(590, `Press Space to ${again}`, 24, '#ffffff'),
+      text(590, '', 24, '#ffffff'),
     ]).setScrollFactor(0, 0, true).setDepth(20).setAlpha(0);
+    const prompt = overlay.list[3];
+    const word = () => prompt.setText(`${isTouch() ? 'Tap' : 'Press Space'} to ${again}`);
+    word();
+    onTouchChange(this, word);
     this.tweens.add({
       targets: overlay,
       alpha: 1,

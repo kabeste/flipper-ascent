@@ -2,7 +2,7 @@
 
 **Pitch:** You're a demon curled into a ball, pinballing your way up out of Hell toward Heaven, with a demon horde waiting below to drag you back.
 
-**Jam:** 5 days, solo dev plus Claude. **Platform:** browser (itch.io), keyboard. **Tech:** Phaser 4 + Vite, reusing the custom ball physics from Flipper Frenzy (`C:\GameDev\Pinball`).
+**Jam:** 5 days, solo dev plus Claude. **Platform:** browser (itch.io), keyboard or touch (phones and tablets, from 1.1). **Tech:** Phaser 4 + Vite, reusing the custom ball physics from Flipper Frenzy (`C:\GameDev\Pinball`).
 
 ## Core loop (every few seconds)
 Flip, aim for the platform at the top of the table, air-jump to correct the shot or save yourself, repeat.
@@ -44,19 +44,21 @@ Chosen at the bottom of the title screen (click, or ← / →), remembered betwe
 - 3 lives. Lose the third and it's game over; restart from the bottom.
 
 ## Controls
-| Action | Key |
-|---|---|
-| Left / right flipper | Z / `/` (backup: left / right arrows) |
-| Air-jump left / right | X / `.` |
-| Launch | Space (hold and release) |
-| Slow time (with an hourglass item) | Enter |
-| Pause / mute | P / M |
+| Action | Key | Touch |
+|---|---|---|
+| Left / right flipper | Z / `/` (backup: left / right arrows) | Hold the left / right half of the screen |
+| Air-jump left / right | X / `.` | Circle buttons in the bottom left / right corners |
+| Launch | Space (hold and release) | Pull down on the launch lane and let go: the pull sets the strength |
+| Slow time (with an hourglass item) | Enter | Hourglass button at the bottom middle, shown only while one is worn and ready |
+| Pause / mute | P / M | Buttons in the top bar's lower row; tap anywhere to continue |
 
-Keys go by position on the keyboard, not the character they type, so the controls work on any layout. Block browser defaults: Space scrolls the page, `/` opens Firefox quick search. Losing keyboard focus releases every key and pauses.
+Keys go by position on the keyboard, not the character they type, so the controls work on any layout. Block browser defaults: Space scrolls the page, `/` opens Firefox quick search. Losing keyboard focus, or the page being hidden (switching apps on a phone), releases every key and pauses.
+
+Touch or keyboard is picked automatically (`src/touch.js`): touch to start with when the browser reports a finger as the main pointer, then whichever the player last used, so the first touch shows the touch controls and the first key press the keyboard ones. Each finger keeps the job it started with until it lifts, up to four at once. On touch, screens that say "Press Space" say "Tap": Tap to start is a button on the title, and the end screen takes a tap anywhere.
 
 ## On screen
 - One whole table fills a portrait playfield. The camera is fixed and slides up or down between tables.
-- Slim HUD: lives, current table, soul crystals, worn items, and a keyboard icon. No written controls anywhere: the title screen shows a drawn keyboard with the game's keys marked by icons, and the HUD icon opens the same keyboard over the paused game.
+- Slim HUD: lives, current table, soul crystals, worn items, and a keyboard icon (on touch, pause and sound buttons instead). No written controls on the keyboard: the title screen shows a drawn keyboard with the game's keys marked by icons, and the HUD icon opens the same keyboard over the paused game. On touch the title shows a small picture of the screen with each touch control where it is, and a short key beside it.
 - **Look:** occult and mysterious, never cartoonish. Acid purple, crimson and teal on near-black; heavy ink lines, gothic arches, halos, VHS grain.
 - **Lettering:** the title and the table names use Grenze Gotisch, a blackletter (SIL Open Font License, bundled through `@fontsource/grenze-gotisch`). FLIPPER is dark cracked lava backlit by an amber glow, its cracks slowly breathing; ASCENT is polished gold with twinkling glints. Each table's name has its own colour from the mood board: molten orange (the Inferno), burning-rose crimson (the tables below Mortal Realm), the cape's lit purple (Mortal Realm), pale starlight (the tables above it) and halo gold (the Firmament).
 - **Readability rule:** backdrops stay dim, anything you can hit is bright. Never lose the ball.

@@ -131,6 +131,18 @@ function loopFrom(track, t) {
   track.timer = setTimeout(() => { if (playing === track) loopFrom(track, next); }, Math.max(0, (next - ctx.currentTime - 2) * 1000));
 }
 
+/** Holds the music down to a third for `seconds`, so a sound can be heard over it, then brings it back. */
+function duckMusic(seconds) {
+  if (!musicBus || muted) return;
+  const now = ctx.currentTime;
+  const g = musicBus.gain;
+  g.cancelScheduledValues(now);
+  g.setValueAtTime(g.value, now);
+  g.linearRampToValueAtTime(MUSIC_VOL / 3, now + 0.3);
+  g.setValueAtTime(MUSIC_VOL / 3, now + seconds - 1);
+  g.linearRampToValueAtTime(MUSIC_VOL, now + seconds + 1);
+}
+
 function stopTrack(track) {
   clearTimeout(track.timer);
   const now = ctx.currentTime;
@@ -166,7 +178,7 @@ export const sfx = {
   door: (isOpen) => tone(isOpen ? 180 : 260, 0.18, { type: 'triangle', vol: 0.3, slide: isOpen ? 120 : -140 }),
   target: () => tone(520, 0.12, { type: 'square', vol: 0.2, slide: -300 }),
   targetUp: () => tone(300, 0.08, { type: 'triangle', vol: 0.15, slide: 200 }),
-  ascend: () => sample('angel'), // turning into an angel at the Firmament's gate: a recording
+  ascend: () => { duckMusic(8); sample('angel', 2.5); }, // turning into an angel: a recording, louder, with the music held down under it
   saved: () => [330, 440].forEach((f, i) => tone(f, 0.15, { type: 'square', vol: 0.2, delay: i * 0.08 })),
   crystal: () => [880, 1175, 1568].forEach((f, i) => tone(f, 0.18, { type: 'sine', vol: 0.25, delay: i * 0.05 })),
   shield: () => [523, 784].forEach((f, i) => tone(f, 0.3, { type: 'triangle', vol: 0.3, delay: i * 0.1 })),

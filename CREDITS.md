@@ -13,3 +13,7 @@
 ## Development
 
 - Built with help from Claude (Anthropic), via Claude Code.
+
+## Privacy
+
+- Saves your settings and best times in your browser only; no data is collected.

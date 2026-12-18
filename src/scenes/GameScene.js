@@ -36,7 +36,9 @@ export class GameScene extends Phaser.Scene {
     this.tables = buildRun(undefined, getMode());
     this.views = this.tables.map((table, i) => new TableView(this, new Sim(table, { weight: character().weight }), offsetOf(i)));
     this.current = 0;
-    this.mortalRealm = this.tables.findIndex((t) => t.name === 'Mortal Realm'); // where the Inferno's music ends
+    // Where each zone's music starts: the Inferno's up to Mortal Realm, then Mortal Realm's up to the Firmament.
+    this.mortalRealm = this.tables.findIndex((t) => t.name === 'Mortal Realm');
+    this.firmament = this.tables.findIndex((t) => t.name === 'The Firmament');
     this.highest = 0;
     this.charge = 0;
     this.charging = false;
@@ -259,7 +261,7 @@ export class GameScene extends Phaser.Scene {
   // ---------------------------------------------------------------- update
 
   update(_t, deltaMs) {
-    playMusic(this.current < this.mortalRealm ? 'inferno' : null); // the Inferno tables' track; quiet above, for now
+    playMusic(this.current < this.mortalRealm ? 'inferno' : this.current < this.firmament ? 'mortal' : 'firmament');
     const real = Math.min(deltaMs, 50) / 1000;
     if (this.timing) this.elapsed += real; // real time, so slowing time doesn't slow the clock
     // Hit-stop: everything holds still for a moment on a big hit.

@@ -1,6 +1,8 @@
 // Tiny WebAudio synth, trimmed from Flipper Frenzy, plus recorded sounds from assets/sounds/.
 import hordeWav from '../assets/sounds/horde.wav?url';
 import hauntingMemories from '../assets/music/haunting-memories.mp3?url';
+import oneSideOrTheOther from '../assets/music/one-side-or-the-other.mp3?url';
+import belowZero from '../assets/music/below-zero.mp3?url';
 import laughStinker from '../assets/sounds/laugh-stinker.wav?url';
 import laughRosalee from '../assets/sounds/laugh-rosalee.wav?url';
 import laughXerxes from '../assets/sounds/laugh-xerxes.wav?url';
@@ -12,6 +14,8 @@ const SAMPLES = {
   'laugh-rosalee': laughRosalee,
   'laugh-xerxes': laughXerxes,
   'music-inferno': hauntingMemories,
+  'music-mortal': oneSideOrTheOther,
+  'music-firmament': belowZero,
 };
 const decoded = {}; // name -> AudioBuffer, or a promise of one while it loads
 let master = null;
@@ -73,8 +77,8 @@ export function toggleMute() {
   return muted;
 }
 
-// Music: one looping track at a time, by zone ('inferno' for the title and the Inferno tables, or
-// null for silence). Each pass of the loop fades in over its first FADE seconds and out over its
+// Music: one looping track at a time, by zone ('inferno' for the title and the Inferno tables,
+// 'mortal' for Mortal Realm and the tables above it, 'firmament' for the Firmament, or null for silence). Each pass of the loop fades in over its first FADE seconds and out over its
 // last, and the next pass starts as this one fades out, so the seam is a soft crossfade. Changing
 // track fades the old one out over a second.
 const MUSIC_VOL = 0.175; // under the effects

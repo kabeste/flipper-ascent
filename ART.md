@@ -78,6 +78,9 @@ that thing now.
   (drawn by `art/pixel/crystal.mjs`).
 - `flipper.png`: hot steel just out of the forge, glowing orange to cherry red with forged bevels,
   flakes of scale and a cold iron pivot pin; 4 frames of slow heat shimmer (drawn by `art/pixel/flipper.mjs`).
+- `bumper@firmament.png`: a golden armillary sphere, 64 × 64: a fixed outer ring and a level horizon ring
+  hold two crossed colures and a tilted ecliptic that turn about the polar axis round a glowing pale
+  core (drawn by `art/pixel/armillary.mjs`).
 - `bumper@mortal-realm.png`: a tuft of overgrown garden, a leafy mound with grass, weeds, a vine,
   wildflowers and two flapping butterflies, for Mortal Realm and the tables above it (drawn by
   `art/pixel/garden-bumper.mjs`).

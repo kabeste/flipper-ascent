@@ -1,5 +1,6 @@
 // Tiny WebAudio synth, trimmed from Flipper Frenzy, plus recorded sounds from assets/sounds/.
 import hordeWav from '../assets/sounds/horde.wav?url';
+import angelMp3 from '../assets/sounds/angel.mp3?url';
 import hauntingMemories from '../assets/music/haunting-memories.mp3?url';
 import oneSideOrTheOther from '../assets/music/one-side-or-the-other.mp3?url';
 import belowZero from '../assets/music/below-zero.mp3?url';
@@ -10,6 +11,7 @@ import laughXerxes from '../assets/sounds/laugh-xerxes.wav?url';
 let ctx = null;
 const SAMPLES = {
   horde: hordeWav,
+  angel: angelMp3,
   'laugh-stinker': laughStinker,
   'laugh-rosalee': laughRosalee,
   'laugh-xerxes': laughXerxes,
@@ -164,7 +166,7 @@ export const sfx = {
   door: (isOpen) => tone(isOpen ? 180 : 260, 0.18, { type: 'triangle', vol: 0.3, slide: isOpen ? 120 : -140 }),
   target: () => tone(520, 0.12, { type: 'square', vol: 0.2, slide: -300 }),
   targetUp: () => tone(300, 0.08, { type: 'triangle', vol: 0.15, slide: 200 }),
-  ascend: () => [392, 523, 659, 784, 1047].forEach((f, i) => tone(f, 0.9, { type: 'sine', vol: 0.3, delay: i * 0.18 })),
+  ascend: () => sample('angel'), // turning into an angel at the Firmament's gate: a recording
   saved: () => [330, 440].forEach((f, i) => tone(f, 0.15, { type: 'square', vol: 0.2, delay: i * 0.08 })),
   crystal: () => [880, 1175, 1568].forEach((f, i) => tone(f, 0.18, { type: 'sine', vol: 0.25, delay: i * 0.05 })),
   shield: () => [523, 784].forEach((f, i) => tone(f, 0.3, { type: 'triangle', vol: 0.3, delay: i * 0.1 })),

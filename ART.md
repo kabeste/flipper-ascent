@@ -32,12 +32,13 @@ drawing comes back. The full list, with exact sizes, is `ART` in `src/art.js`.
 | `flipper` | 96 × 32 | 4 | 14, 16 (the pivot) | The left flipper lying flat, pointing right from its pivot. In play it is 88 × 22 px. |
 | `crystal` | 24 × 32 | 8, 10 fps, loops | middle | A soul crystal; the game bobs it up and down and draws its soft glow behind it. |
 | `demon-ball` | 28 × 28 | 1 | middle | Curled up: only the round head shows, face on, horns up. The head is 26 px across, the size of the physics ball. The game spins it, and turns it grey when its jump is spent. |
-| `demon-leap` | 32 × 32 | 1 | 19, 15 (middle of the head) | Uncurled mid air-jump, diving right, body trailing behind the head. |
-| `demon-walk` | 24 × 36 | 4, 10 fps, loops | 12, 9 | Walking right along a platform. Feet on row 34: the game holds a standing demon's position 26 px above the floor. |
-| `demon-stand` | 24 × 36 | 1 | 12, 9 | Standing, facing right, lined up with `demon-walk`. |
-| `angel` | 48 × 60 | 4, 9 fps, loops | 33, 24 | The redeemed demon: light blue, big white wings, halo, flapping. Origin lined up with `demon-stand`'s so the head doesn't jump. |
-| `title-demon` | 89 × 109 | 5, 6 fps, loops | 45, 55 (middle of the body) | The demon in the title screen's gold circle: the same chibi as `demon-stand`, big, facing right, breathing and swaying its tail. The game bobs it gently. |
-| `title-demon-wink` | 89 × 109 | 17, 8 fps, once | 45, 55 | Every few seconds between idle loops: the title demon turns its head to face you, smirks, winks and turns back. Lined up with `title-demon` and starts and ends on its pose. Without it, the demon only idles. |
+| `demon-leap` | 32 × 32 | 1 | 19, 15 (middle of the head) | Uncurled mid air-jump, diving right, body trailing behind the head, in its diaper. |
+| `demon-walk` | 28 × 36 | 4, 10 fps, loops | 16, 9 | Walking right along a platform, in its diaper. Feet on row 34: the game holds a standing demon's position 26 px above the floor. |
+| `demon-stand` | 28 × 36 | 1 | 16, 9 | Standing, facing right, lined up with `demon-walk`. |
+| `angel` | 48 × 60 | 4, 9 fps, loops | 33, 24 | The redeemed demon: light blue, big white wings, halo and diaper, flapping. Origin lined up with `demon-stand`'s so the head doesn't jump. |
+| `title-demon` | 87 × 125 | 5, 6 fps, loops | 44, 63 (middle of the body) | Stinker in the title screen's gold circle: big, facing you, small mouth, breathing, in its diaper. The game bobs it gently. |
+| `title-demon-smile`, `-yawn`, `-blink` | 87 × 125 | 9, 13 and 5; once | 44, 63 | Every few seconds between idle loops, one at random: a wide smile, a big yawn, a blink. Lined up with `title-demon`, each starts and ends on its pose. Without them, Stinker only idles. |
+| `stinker-gildedHalo`, `stinker-crackedHalo`, `stinker-spareHorns` | 17 × 7, 17 × 7, 19 × 9 | 1 | bottom middle | The head item Stinker wears, set on its head in every frame (and on the ball, turning with it). `-big` versions (49 × 15, 49 × 15, 70 × 27) for the title screen. Halos float over the horns; spare horns stand behind the head. |
 | `horde` | 28 × 28 | any, loops | middle | One head in the horde's pile, curled up like the demon. Without it, the pile uses `demon-ball`. Heads sit 20 px apart in rows 12 px apart (3 rows in play, 4 on the title screen), darkened with depth, each bobbing, swaying and turning on its own. The grabbing arms are still drawn in code. |
 | `wall` | 32 × 20 | 1 | middle | A stretch of wall, lying flat: its length runs left to right and repeats seamlessly. Tiled along every wall, turned to its angle and centred on it, so it stands as a pillar on the side walls and bends into an arch rib round the curved top corner. Symmetric top to bottom. |
 | `wall-joint` | 28 × 28 | 1 | middle | A carved stone boss, drawn where walls meet at an angle and where a wall ends. Seen from the front, symmetric. |
@@ -68,10 +69,18 @@ that thing now.
   first lower table, with the fire glow only at the bottom, round the flippers.
 - Both come from three PixelLab bands (`art/pixel/inferno-table/`), stacked or tiled, toned down
   and cut to the playfield by `art/pixel/inferno-table.mjs`; rerun it after swapping a band.
-- `title-demon.png`, `title-demon-wink.png`: the chibi demon drawn big for the title screen, a PixelLab
-  still of it standing (made with the small sprites as reference) and two PixMiniMax animations of it,
-  idling and turning to wink, cut to one box by `art/pixel/title-demon.mjs` from the frames in
-  `art/pixel/title-demon/`.
+- `title-demon.png`, `title-demon-smile.png`, `-yawn.png`, `-blink.png`: Stinker facing you for the
+  title screen, a PixelLab (create_image_pro) still with the purple diaper part of the body, and four
+  PixMiniMax animations of it (idle, smile, yawn, blink; the three extras pinned to end on the still).
+  Cut to one box by `art/pixel/stinker.mjs` from `art/pixel/stinker/front*.png`.
+- The diaper is purple in the art. The game recolours it at load for the legs item worn (`DIAPER_HUES`
+  in `src/art.js`): gold for Springheel Shorts, the hourglass blue for Hourglass Shorts and Timeless
+  Trousers. Only purple of the diaper's hue and strength changes; horns and the angel's blue don't.
+  Any sprite whose entry says `diaper: true` gets the two copies.
+- The head items (`stinker-*.png`) are drawn in code by `art/pixel/stinker.mjs` (the spare horns are
+  the HUD's horn glyph from `src/hornArt.js`). The same script finds the head in every frame of every
+  Stinker sprite and writes `src/stinkerHeads.json`, which `src/stinker.js` uses to place them. Rerun it
+  after changing any Stinker sprite.
 - `plunger.png`, `plunger-rod.png`, `plunger-coil.png`, `plunger-base.png`: a gold plunger on a gold rod
   with a coiled steel spring and a gold mount (drawn by `art/pixel/plunger.mjs`).
 - `crystal.png`: a pale blue diamond in four facets with white mist swirling inside, 8 frames
@@ -115,8 +124,11 @@ that thing now.
   turned into a seamless strip and a symmetric boss by `art/pixel/inferno-wall.mjs`.
 - `demon-ball.png`, `demon-stand.png`, `demon-walk.png`, `demon-leap.png`, `angel.png`: a chibi demon
   with a big round head, made with PixelLab (pixellab.ai) as one side-view character ("Chibi demon
-  40") with an "Angel big wings" state. The ball is its front view's head, cut out; walk, leap and
-  the angel's flap are PixelLab animations of it.
+  40"). The ball is its front view's head, cut out. The rest wear a big puffy diaper drawn as part of
+  the body: the "Diaper big" state's rotation (stand) and walking-4-frames animation (walk), the
+  "Angel diaper" state's PixMiniMax flap (angel), and the old leap frame with the diaper put on by
+  PixelLab's image edit (leap). `art/pixel/stinker.mjs` cuts them from `art/pixel/stinker/side-*` and
+  `angel-flap-*` at the same places as before, so heads and feet stay where the game expects.
 
 ## Not on the list yet
 

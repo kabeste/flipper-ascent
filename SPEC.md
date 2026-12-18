@@ -93,6 +93,7 @@ Finish one before starting the next. The game must be shippable after each.
 | Timeless Trousers | Legs | 3 | Enter slows time for 3 s, once on every table you enter |
 
 - A saved drain pops you back up where you entered that table (back into the launcher in the Inferno).
+- **Worn items show on Stinker.** Its diaper is purple when no legs item is worn, gold with Springheel Shorts and the hourglass blue with Hourglass Shorts or Timeless Trousers. A head item sits on its head: the Cracked Halo (about a third broken away), the Gilded Halo, or Spare Horns (a second pair). The title screen's Stinker wears the item cast down for the next climber.
 - **The Brink of Heaven:** after the Firmament, if you have crystals left, a last shop offers one item at each price (1, 2 and 3). Cast one down into the Inferno and the next climber starts wearing it; the title screen says which. It's kept in the browser until the next run takes it. With no crystals left, the win screen shows instead. Either way the run ends on the title screen.
 
 ## Out of scope

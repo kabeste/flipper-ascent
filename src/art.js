@@ -59,13 +59,25 @@ export const ART = {
   // physics ball's size. Walk and stand put their feet on the bottom row: the game holds a
   // standing demon's position 26 px above the floor, so their origin sits in the head.
   'demon-ball': { w: 28, h: 28, note: 'Curled up: only the round head shows, face on, horns up. 26 px across, the size of the physics ball; the game spins it as it rolls. Turns grey when its jump is spent.' },
-  'demon-leap': { w: 32, h: 32, origin: [19, 15], note: 'Uncurled mid air-jump, diving to the right (mirrored for left), body trailing behind. Origin at the middle of the head, where the ball was.' },
-  'demon-walk': { w: 24, h: 36, frames: 4, fps: 10, origin: [12, 9], note: 'Walking to the right along a platform (mirrored for left). Feet on row 34, the last but one: 26 px below the origin.' },
-  'demon-stand': { w: 24, h: 36, origin: [12, 9], note: 'Standing, facing right, lined up with demon-walk. Used for the moment before walking off and for climbing out of the horde.' },
-  angel: { w: 48, h: 60, frames: 4, fps: 9, origin: [33, 24], note: 'The redeemed demon, light blue with big white wings and a halo, flapping. Faces right; floats up off the top of the screen. Origin lined up with demon-stand\'s, so the head stays put.' },
+  // Stinker wears a big purple diaper in every pose that shows its body. Purple is the bare diaper;
+  // the game recolours it for the legs item worn (see DIAPER_HUES), so there's one sheet per pose.
+  'demon-leap': { w: 32, h: 32, origin: [19, 15], diaper: true, note: 'Uncurled mid air-jump, diving to the right (mirrored for left), body trailing behind, in its diaper. Origin at the middle of the head, where the ball was.' },
+  'demon-walk': { w: 28, h: 36, frames: 4, fps: 10, origin: [16, 9], diaper: true, note: 'Walking to the right along a platform (mirrored for left), in its diaper. Feet on row 34, the last but one: 26 px below the origin.' },
+  'demon-stand': { w: 28, h: 36, origin: [16, 9], diaper: true, note: 'Standing, facing right, lined up with demon-walk. Used for the moment before walking off and for climbing out of the horde.' },
+  angel: { w: 48, h: 60, frames: 4, fps: 9, origin: [33, 24], diaper: true, note: 'The redeemed demon, light blue with big white wings, a halo and its diaper, flapping. Faces right; floats up off the top of the screen. Origin lined up with demon-stand\'s, so the head stays put.' },
 
-  'title-demon': { w: 89, h: 109, frames: 5, fps: 6, origin: [45, 55], note: 'The demon on the title screen, in the gold circle (about 190 px across): the same chibi, big and standing, facing right, breathing and swaying its tail. Origin at the middle of the body; the game bobs it gently.' },
-  'title-demon-wink': { w: 89, h: 109, frames: 17, fps: 8, loop: false, origin: [45, 55], note: 'Played now and then between idle loops: the title demon turns its head to face the viewer, smirks, winks and turns back. Same box and origin as title-demon, and it starts and ends on its first frame, so nothing jumps.' },
+  'title-demon': { w: 87, h: 125, frames: 5, fps: 6, origin: [44, 63], diaper: true, note: 'Stinker on the title screen, in the gold circle (about 190 px across): big, facing you, small mouth, breathing. Origin at the middle of the body; the game bobs it gently.' },
+  'title-demon-smile': { w: 87, h: 125, frames: 9, fps: 8, loop: false, origin: [44, 63], diaper: true, note: 'Played now and then between idle loops: a wide smile with squinting eyes, then back. Same box and origin as title-demon, and it starts and ends on title-demon\'s first frame, so nothing jumps.' },
+  'title-demon-yawn': { w: 87, h: 125, frames: 13, fps: 8, loop: false, origin: [44, 63], diaper: true, note: 'Like title-demon-smile: a big yawn, eyes shut and arms up.' },
+  'title-demon-blink': { w: 87, h: 125, frames: 5, fps: 12, loop: false, origin: [44, 63], diaper: true, note: 'Like title-demon-smile: a blink.' },
+
+  // What Stinker wears on its head (src/stinker.js puts it on the head anchor of each frame)
+  'stinker-gildedHalo': { w: 17, h: 7, origin: [8, 7], note: 'The Gilded Halo floating over Stinker\'s head in play and on the ball.' },
+  'stinker-crackedHalo': { w: 17, h: 7, origin: [8, 7], note: 'The Cracked Halo over Stinker\'s head: about a third broken away.' },
+  'stinker-spareHorns': { w: 19, h: 9, origin: [10, 9], note: 'The Spare Horns: a second pair, standing up from behind Stinker\'s head.' },
+  'stinker-gildedHalo-big': { w: 49, h: 15, origin: [24, 15], note: 'The Gilded Halo over the title screen\'s Stinker.' },
+  'stinker-crackedHalo-big': { w: 49, h: 15, origin: [24, 15], note: 'The Cracked Halo over the title screen\'s Stinker.' },
+  'stinker-spareHorns-big': { w: 70, h: 27, origin: [35, 27], note: 'The Spare Horns on the title screen\'s Stinker.' },
 
   // The horde
   horde: { w: 28, h: 28, note: 'One head in the horde\'s pile, curled up like the demon. Without it the pile uses demon-ball. Rows of heads 20 px apart, darker with depth, each churning on its own; the arms that grab you are still drawn in code.' },
@@ -76,8 +88,11 @@ const sheets = import.meta.glob('../assets/sprites/*.png', { eager: true, query:
 /** Which art files are present, by key. */
 export const present = new Set();
 
-/** Spec for a key, variants (bumper@inferno) included. */
-export const spec = (key) => ART[key.split('@')[0]];
+/** Spec for a key, variants (bumper@inferno) and recoloured diapers (demon-walk~gold) included. */
+export const spec = (key) => ART[key.split('~')[0].split('@')[0]];
+
+/** The colours the diaper is recoloured to, as hues, by the art that sets them. The art's own is purple. */
+export const DIAPER_HUES = { gold: 46, blue: 191 };
 
 /** Queues every sprite that exists. Call from the first scene's preload. */
 export function loadArt(scene) {
@@ -93,8 +108,16 @@ export function loadArt(scene) {
   }
 }
 
-/** Once loaded: crisp pixels and an animation for each sheet that has frames. */
+/** Once loaded: crisp pixels, the recoloured diapers and an animation for each sheet that has frames. */
 export function setUpArt(scene) {
+  for (const key of [...present]) {
+    if (!spec(key).diaper || key.includes('~')) continue;
+    for (const [colour, hue] of Object.entries(DIAPER_HUES)) {
+      const k = `${key}~${colour}`;
+      if (!scene.textures.exists(k)) scene.textures.addSpriteSheet(k, recolourDiaper(scene.textures.get(key).getSourceImage(), hue), { frameWidth: spec(key).w, frameHeight: spec(key).h });
+      present.add(k);
+    }
+  }
   for (const key of present) {
     const tex = scene.textures.get(key);
     tex.setFilter(Phaser.Textures.FilterMode.NEAREST);
@@ -104,6 +127,44 @@ export function setUpArt(scene) {
       scene.anims.create({ key, frames: scene.anims.generateFrameNumbers(key, {}), frameRate: s.fps ?? 8, repeat: s.loop === false ? 0 : -1 });
     }
   }
+}
+
+/** A copy of a sheet with the diaper's purple turned to `hue`, shading kept. Horns (a duller wine) and the angel's blue are left alone. */
+function recolourDiaper(img, hue) {
+  const c = document.createElement('canvas');
+  c.width = img.width;
+  c.height = img.height;
+  const g = c.getContext('2d');
+  g.drawImage(img, 0, 0);
+  const px = g.getImageData(0, 0, c.width, c.height);
+  const d = px.data;
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] === 0) continue;
+    const [h, s, l] = toHsl(d[i], d[i + 1], d[i + 2]);
+    if (h < 250 || h > 305 || s < 0.25) continue;
+    // Gold reads best a touch lighter and richer than the purple it replaces.
+    const [r, gg, b] = fromHsl(hue, Math.min(1, s * 1.1), hue < 90 ? Math.min(0.92, l * 1.15 + 0.04) : l);
+    d[i] = r;
+    d[i + 1] = gg;
+    d[i + 2] = b;
+  }
+  g.putImageData(px, 0, 0);
+  return c;
+}
+
+function toHsl(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const M = Math.max(r, g, b), m = Math.min(r, g, b), l = (M + m) / 2, d = M - m;
+  if (!d) return [0, 0, l];
+  const h = M === r ? (g - b) / d + (g < b ? 6 : 0) : M === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h * 60, l > 0.5 ? d / (2 - M - m) : d / (M + m), l];
+}
+
+function fromHsl(h, s, l) {
+  const k = (n) => (n + h / 30) % 12;
+  const a = s * Math.min(l, 1 - l);
+  const f = (n) => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1))));
+  return [f(0), f(8), f(4)];
 }
 
 /** The key to use for `base` on a table: its own version if there is one, else the shared one. */

@@ -8,6 +8,7 @@ import { TableView, PLUNGER_TRAVEL, EXIT_PAD, drawCrystal } from '../tableView.j
 import { drawAngel, drawCurled, drawUncurled } from '../demon.js';
 import { drawHorde, hordeSprites } from '../horde.js';
 import { addSprite, artFor, faceLeft } from '../art.js';
+import { addHeadItems, dressSprite, placeHeadItem } from '../stinker.js';
 import { sfx, toggleMute, unlockAudio } from '../sfx.js';
 import { addBloom, addKeysButton, FONT, GOTHIC, gothicReady, onSpaceTap } from '../ui.js';
 import { Controls } from '../controls.js';
@@ -69,14 +70,21 @@ export class GameScene extends Phaser.Scene {
     this.ghosts = ballKey && !this.reduced ? Array.from({ length: 5 }, () =>
       addSprite(this, ballKey).setVisible(false).setTintMode(Phaser.TintModes.FILL)) : [];
     this.history = [];
+    // What Stinker wears on its head: spare horns behind the head, so made first; halos brought in front.
+    this.headItems = addHeadItems(this, false);
     for (const pose of ['ball', 'leap', 'walk', 'stand']) {
       const key = artFor(`demon-${pose}`);
       if (key) this.demonSprites[pose] = addSprite(this, key).setVisible(false);
     }
     // The ball sits in a box that is turned and scaled to squash and stretch it, while the
     // sprite inside keeps rolling.
-    if (this.demonSprites.ball) this.ballBox = this.add.container(0, 0, [this.demonSprites.ball]).setVisible(false);
+    if (this.demonSprites.ball) {
+      this.ballItems = addHeadItems(this, false);
+      const { spareHorns, ...halos } = this.ballItems;
+      this.ballBox = this.add.container(0, 0, [spareHorns, this.demonSprites.ball, ...Object.values(halos)].filter(Boolean)).setVisible(false);
+    }
     if (artFor('angel')) this.demonSprites.angel = addSprite(this, 'angel').setVisible(false);
+    for (const halo of [this.headItems.gildedHalo, this.headItems.crackedHalo]) if (halo) this.children.bringToTop(halo);
     // A spent ball is drained of colour: grey with a cold blue cast, like the code drawing's demonSpent.
     if (this.demonSprites.ball) {
       this.spentFilter = this.demonSprites.ball.enableFilters().filters.internal.addColorMatrix();
@@ -603,17 +611,26 @@ export class GameScene extends Phaser.Scene {
     for (const s of Object.values(sprites)) s.setVisible(false);
     this.ballBox?.setVisible(false);
     const sprite = sprites[pose];
-    if (!sprite) return false;
+    const head = this.gear.head?.id;
+    if (!sprite) {
+      placeHeadItem(this.headItems, null, null);
+      return false;
+    }
     if (pose === 'ball') {
       // Squash and stretch: the box turns to the axis and scales; the sprite inside rolls.
       const { axis = 0, sx = 1, sy = 1 } = shape ?? {};
       this.ballBox.setVisible(true).setPosition(x, y + this.view.offsetY).setRotation(axis).setScale(sx, sy);
       sprite.setVisible(true).setPosition(0, 0).setRotation(rotation - axis);
       this.spentFilter.active = spent;
+      placeHeadItem(this.headItems, null, null);
+      placeHeadItem(this.ballItems, head, sprite);
       return true;
     }
+    // The diaper in the colour of the legs item worn.
+    dressSprite(sprite, sprite.texture.key.split('~')[0], this.gear.legs?.id);
     sprite.setVisible(true).setPosition(x, y + this.view.offsetY).setRotation(rotation);
     faceLeft(sprite, dir < 0);
+    placeHeadItem(this.headItems, head, sprite);
     return true;
   }
 

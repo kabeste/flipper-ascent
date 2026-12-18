@@ -8,6 +8,7 @@ import { addBloom, FONT, gothicReady, onSpaceTap, PURPLE, STONE, STONE_HEX } fro
 import { goldTitle, lavaTitle } from '../titleText.js';
 import { drawKeyboard } from './KeysScene.js';
 import { ITEMS, addItemSprite, bequest, drawItem } from '../items.js';
+import { addHeadItems, diaperKey, placeHeadItem } from '../stinker.js';
 import { bestTime, formatTime, getMode, reducedEffects, setMode, setReducedEffects } from '../settings.js';
 import { Atmosphere } from '../effects.js';
 
@@ -54,9 +55,15 @@ export class TitleScene extends Phaser.Scene {
     this.atmosphere = new Atmosphere(this);
     this.atmosphere.setHeat(1);
     this.gfx = this.add.graphics();
-    // The demon in the circle: its sprite if there is one, else the code drawing in update().
-    this.demon = present.has('title-demon') ? addSprite(this, 'title-demon', cx, 420) : null;
-    if (this.demon && present.has('title-demon-wink')) this.winkLater();
+    // Stinker in the circle: its sprite if there is one, else the code drawing in update(). It wears
+    // the item waiting for the next climber: a legs item colours the diaper, a head item sits on its head.
+    this.outfit = { legs: gift && ITEMS[gift].slot === 'legs' ? gift : null, head: gift && ITEMS[gift].slot === 'head' ? gift : null };
+    if (present.has('title-demon')) {
+      this.headItems = addHeadItems(this, true); // spare horns go behind Stinker
+      this.demon = addSprite(this, diaperKey('title-demon', this.outfit.legs), cx, 420);
+      for (const halo of [this.headItems.gildedHalo, this.headItems.crackedHalo]) if (halo) this.children.bringToTop(halo);
+      this.fidgetLater();
+    } else this.demon = null;
     this.horde = hordeSprites(this, { x0: 0, width: VIEW_W, rows: 4 });
     this.input.keyboard.on('keydown', unlockAudio);
     onSpaceTap(this, () => this.scene.start('Game'));
@@ -103,13 +110,15 @@ export class TitleScene extends Phaser.Scene {
     draw();
   }
 
-  /** Every few seconds the demon turns to the player, smirks and winks, then goes back to idling. */
-  winkLater() {
-    this.time.delayedCall(Phaser.Math.Between(4000, 6000), () => {
-      this.demon.play('title-demon-wink');
+  /** Every few seconds Stinker smiles wide, yawns or blinks, then goes back to idling. */
+  fidgetLater() {
+    const extras = ['smile', 'yawn', 'blink'].map((e) => `title-demon-${e}`).filter((k) => present.has(k));
+    if (!extras.length) return;
+    this.time.delayedCall(Phaser.Math.Between(3000, 6000), () => {
+      this.demon.play(diaperKey(Phaser.Utils.Array.GetRandom(extras), this.outfit.legs));
       this.demon.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
-        this.demon.play('title-demon');
-        this.winkLater();
+        this.demon.play(diaperKey('title-demon', this.outfit.legs));
+        this.fidgetLater();
       });
     });
   }
@@ -120,8 +129,10 @@ export class TitleScene extends Phaser.Scene {
     const g = this.gfx;
     g.clear();
     const bob = Math.sin(now * 1.6) * 1.5;
-    if (this.demon) this.demon.y = 420 + Math.round(bob); // whole pixels, so the art stays crisp
-    else {
+    if (this.demon) {
+      this.demon.y = 420 + Math.round(bob); // whole pixels, so the art stays crisp
+      placeHeadItem(this.headItems, this.outfit.head, this.demon);
+    } else {
       g.save();
       g.translateCanvas(VIEW_W / 2, 420);
       g.scaleCanvas(3, 3);

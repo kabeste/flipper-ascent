@@ -53,11 +53,15 @@ export class TableView {
     const p0 = this.table.platform;
     this.gateSprites = gateArt && this.table.gates.map((gt) =>
       faceLeft(addSprite(scene, gateArt, gt.hinge, p0.y - p0.r + offsetY), gt.side > 0));
-    // Drop targets drawn as sprites where the table has them (the Firmament's golden shields),
-    // facing outward from the middle.
+    // Drop targets drawn as sprites where the table has them: the Firmament's golden shields, facing
+    // outward from the middle, or else a stone or wooden block turned to lie along its target.
     const shield = this.table.targets?.length ? artFor('shield', art) : null;
-    this.targetSprites = shield && this.table.targets.map((t) =>
-      faceLeft(addSprite(scene, shield, (t.ax + t.bx) / 2, (t.ay + t.by) / 2 + offsetY), t.ax > FIELD.left + (FIELD.right - FIELD.left) / 2));
+    const block = this.table.targets?.length && !shield ? artFor('target', art) : null;
+    this.targetSprites = shield ? this.table.targets.map((t) =>
+      faceLeft(addSprite(scene, shield, (t.ax + t.bx) / 2, (t.ay + t.by) / 2 + offsetY), t.ax > FIELD.left + (FIELD.right - FIELD.left) / 2))
+      : block ? this.table.targets.map((t) =>
+        addSprite(scene, block, (t.ax + t.bx) / 2, (t.ay + t.by) / 2 + offsetY).setRotation(Math.atan2(t.by - t.ay, t.bx - t.ax)))
+      : null;
     this.gfx = scene.add.graphics({ y: offsetY });
     const bumper = artFor('bumper', art);
     const frames = bumper ? spec(bumper).frames ?? 1 : 1;
@@ -229,7 +233,7 @@ export class TableView {
       const t = targets[i];
       const sprite = this.targetSprites?.[i];
       if (sprite) {
-        // Down, a shield is a faint ghost that blinks before it stands back up; hit, it flashes.
+        // Down, a target is a faint ghost that blinks before it stands back up; hit, it flashes.
         const blink = !up && timer < DOOR_WARNING && Math.sin(now * 20) > 0;
         sprite.setAlpha(up ? 1 : blink ? 0.6 : 0.15);
         if (up && (this.flash.target[i] || 0) > 0.3) sprite.setTintFill(0xffffff); else sprite.clearTint();

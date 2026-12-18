@@ -53,7 +53,8 @@ drawing comes back. The full list, with exact sizes, is `ART` in `src/art.js`.
 | `item-<id>-small` | about 22 × 20 | 1 | middle | The same item in a HUD item slot (28 × 24) and on the title screen's note about the next climber's gift. |
 | `door` | 84 × 16 | 1 | the hinge pin, (8, 8) | The swinging exit door on Mortal Realm and the tables above it, lying flat with the door running right from its hinge; its far end is 74 px from the pin. The game turns it about the pin, and tints it gold while it blinks a warning before shutting. |
 | `doorway` | 20 × 72 | 2 | bottom middle | The back of the doorway, drawn behind the demon: the arch, the dark opening and the jamb the demon passes first. It stands on the exit platform at the shaft end. Frame 0 for an exit on the right, frame 1 for one on the left. |
-| `shield` | 14 × 56 | 1 | centre | A drop target as a golden shield seen side on, facing left (mirrored on the right). Only the Firmament has them (`shield@firmament`); other tables' targets are drawn in code. |
+| `shield` | 14 × 56 | 1 | centre | A drop target as a golden shield seen side on, facing left (mirrored on the right). Only the Firmament has them (`shield@firmament`). |
+| `target` | 40 × 12 | 1 | centre | A drop target lying flat, one of a bank of four; the game turns it to the target's angle. Lit evenly from above so it reads either way up. `target@inferno` (stone) and `target@mortal-realm` (wood) cover the tables above them too. |
 | `gate-arch` | 158 × 159 | 1 | bottom middle | The Firmament's stone arch round the gate: four stepped cream ribs. Its opening is 120 wide, the round top 40 above the spring line, the spring line 100 above the gate floor. Stands in for the code-drawn peaked roof. |
 | `gate` | 54 × 132 | 1 | bottom left (the hinge) | One leaf of the Firmament's golden gate: gold scrollwork on a see-through ground, so the light inside shows through. Hinge on the left, arched top rising to where the leaves meet; mirrored for the right leaf. It narrows toward its hinge as it swings open. |
 | `doorway-front` | 20 × 72 | 2 | bottom middle | The front of the doorway, drawn over the demon: the jamb it passes second, so it walks through. Same canvas as `doorway`; frame 0 is the right jamb, frame 1 the left. |
@@ -125,6 +126,8 @@ that thing now.
   with a little arched recess near each side wall holding a marble statue of the demon as an angel
   (a PixelLab image, mirrored for the right side). Drawn by `art/pixel/firmament-table.mjs`; the
   PixelLab candidates are in `art/pixel/firmament-table/`.
+- `target@inferno.png` and `target@mortal-realm.png`: a grey stone block with a glowing ember crack, and a
+  wooden block with grain, a knot and two riveted iron straps (drawn by `art/pixel/target.mjs`).
 - `shield@firmament.png`: a golden heater shield in profile, with a boss and a grip (drawn by `art/pixel/shield.mjs`).
 - `gate.png`: a leaf of wrought gold scrollwork, after a sunlit iron gate (drawn by `art/pixel/gate.mjs`).
 - `platform.png`, `doorway.png`, `doorway-front.png`: a riveted gold plate with a row of hanging teeth,

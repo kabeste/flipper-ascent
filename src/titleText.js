@@ -1,4 +1,5 @@
-// The title's lettering, painted on canvases: FLIPPER as cracked lava, ASCENT as glittering gold.
+// The title's lettering, painted on canvases: FLIPPER as hot steel like the flippers, ASCENT as
+// glittering gold. (lavaTitle, the earlier cracked-lava FLIPPER, is kept for other uses.)
 import Phaser from 'phaser';
 import { GOTHIC } from './ui.js';
 
@@ -129,6 +130,80 @@ export function lavaTitle(scene, x, y, str, size) {
 }
 
 /** A four-pointed glint, for the gold's glitter. */
+/**
+ * FLIPPER as hot steel straight from the forge, like the flippers: bright yellow-white at the heart
+ * of each stroke, cooling through orange to deep red at the edges, flecked with dark scale, with a
+ * dark rim and an orange heat haze behind. A copy of the hottest part breathes brighter and dimmer.
+ */
+export function steelTitle(scene, x, y, str, size) {
+  const base = canvasFor(scene, 'title-steel', str, size);
+  const { ctx, w, h } = base;
+  const rand = random(11);
+  // The steel: red at the edges, then each stroke's middle glows hotter, drawn as the letters
+  // shrunk in by thicker and thicker inner strokes of hotter colours.
+  ctx.fillStyle = '#b0250d';
+  ctx.fillText(str, base.x, base.y);
+  const heat = ctx.createLinearGradient(0, PAD, 0, h - PAD);
+  heat.addColorStop(0, '#fff4cc');
+  heat.addColorStop(0.45, '#ffdc7a');
+  heat.addColorStop(1, '#ffae3a');
+  ctx.globalCompositeOperation = 'source-atop';
+  ctx.lineJoin = 'round';
+  // An orange band inside the red edge, then the hot core.
+  ctx.fillStyle = '#ff7a22';
+  ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = '#b0250d';
+  ctx.lineWidth = size * 0.07;
+  ctx.strokeText(str, base.x, base.y);
+  ctx.strokeStyle = '#e04812';
+  ctx.lineWidth = size * 0.04;
+  ctx.strokeText(str, base.x, base.y);
+  const core = document.createElement('canvas');
+  core.width = w;
+  core.height = h;
+  const c2 = core.getContext('2d');
+  c2.font = ctx.font;
+  c2.textAlign = ctx.textAlign;
+  c2.textBaseline = ctx.textBaseline;
+  c2.fillStyle = heat;
+  c2.fillText(str, base.x, base.y);
+  c2.globalCompositeOperation = 'destination-out';
+  c2.lineJoin = 'round';
+  c2.lineWidth = size * 0.09;
+  c2.strokeText(str, base.x, base.y);
+  ctx.drawImage(core, 0, 0);
+  // Flecks of dark forge scale, mostly toward the cooler bottom.
+  for (let i = 0; i < 90; i++) {
+    const fx = rand() * w, fy = PAD + Math.pow(rand(), 0.6) * (h - PAD * 2);
+    ctx.fillStyle = rand() < 0.5 ? 'rgba(46,10,7,0.75)' : 'rgba(78,21,12,0.6)';
+    ctx.fillRect(Math.round(fx), Math.round(fy), 1 + Math.round(rand() * 2), 1 + Math.round(rand()));
+  }
+  // Heat haze behind the letters.
+  ctx.globalCompositeOperation = 'destination-over';
+  ctx.fillStyle = '#ff7a22';
+  for (const [blur, color] of [[14, '#ff7a22'], [30, '#e04812'], [50, '#7a160b']]) {
+    ctx.shadowColor = color;
+    ctx.shadowBlur = blur;
+    ctx.fillText(str, base.x, base.y);
+  }
+  ctx.shadowBlur = 0;
+  ctx.globalCompositeOperation = 'source-over';
+  // A dark rim holds the letters' shapes against the haze.
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#1a0504';
+  ctx.strokeText(str, base.x, base.y);
+  base.tex.refresh();
+
+  // The breathing layer: the hot core alone.
+  const glow = canvasFor(scene, 'title-steel-glow', str, size);
+  glow.ctx.drawImage(core, 0, 0);
+  glow.tex.refresh();
+
+  scene.add.image(x, y, 'title-steel');
+  const hot = scene.add.image(x, y, 'title-steel-glow').setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.1);
+  scene.tweens.add({ targets: hot, alpha: 0.45, duration: 1700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+}
+
 function glintTexture(scene) {
   if (scene.textures.exists('glint')) return;
   const g = scene.make.graphics({}, false);

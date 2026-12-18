@@ -5,7 +5,7 @@ import { drawHorde, hordeSprites } from '../horde.js';
 import { addSprite, loadArt, present, setUpArt } from '../art.js';
 import { unlockAudio } from '../sfx.js';
 import { addBloom, FONT, GOTHIC, gothicReady, onSpaceTap, PURPLE, STONE, STONE_HEX } from '../ui.js';
-import { goldTitle, lavaTitle } from '../titleText.js';
+import { goldTitle, steelTitle } from '../titleText.js';
 import { drawKeyboard } from './KeysScene.js';
 import { ITEMS, addItemSprite, bequest, drawItem } from '../items.js';
 import { addHeadItems, character, outfitKey, pickNext, placeHeadItem } from '../characters.js';
@@ -39,7 +39,7 @@ export class TitleScene extends Phaser.Scene {
     // The title, once the gothic font has loaded so the canvases paint with it.
     gothicReady().then(() => {
       if (!this.sys.isActive()) return;
-      lavaTitle(this, cx, 165, 'FLIPPER', 92);
+      steelTitle(this, cx, 165, 'FLIPPER', 92);
       goldTitle(this, cx, 248, 'ASCENT', 92);
     });
     text(cx, 575, 'Climb out of the Inferno.\nThree falls into the horde and you are theirs.', 20, PURPLE).setLineSpacing(8);

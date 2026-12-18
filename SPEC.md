@@ -25,9 +25,10 @@ Climb 7 stacked tables: **The Inferno → 2 generated → Mortal Realm → 2 gen
 
 Chosen at the bottom of the title screen (click, or ← / →), remembered between visits. Easy is the default.
 
+- **Best times:** each climb is timed from the start of play to the Firmament's gate. Pauses and shops don't count, and slowing time doesn't slow the clock. The finish screen shows the time and says if it's a new best. The best time for each difficulty is kept in the browser and shown beside its button on the title screen.
 - **Easy:** the Firmament's gate has no shields, so one hit opens a leaf; the side drains are covered on every table except the Firmament (a one-way lid you can still pop up through, sloped toward the middle so the ball rolls off it instead of resting there), the ball save lasts 12 s and touching a flipper doesn't end it, and the generated tables come from the easier half of the list.
 - **Hard:** side drains open, the 6 s ball save, and the generated tables from the harder half.
-- Bot escape rates, flippers only, from `node tools/modes.js`: Easy 50 / 70 / 51 / 32 / 43 / 33 / 3% from the Inferno up; Hard 50 / 19 / 23 / 10 / 8 / 8 / 3%. (The upper two were 54 / 50% and 16 / 19% before they got doors; the Firmament was 15 / 13% before its golden gate.)
+- Bot escape rates, flippers only, from `node tools/modes.js`: Easy 50 / 70 / 51 / 32 / 43 / 33 / 24% from the Inferno up; Hard 50 / 19 / 23 / 10 / 8 / 8 / 5%. (The upper two were 54 / 50% and 16 / 19% before they got doors; the Firmament was 15 / 13% before its golden gate, and 3% in both modes with the gate behind the old targets.)
 
 ## Losing
 - Drain from any table above the Inferno: fall through the ceiling hatch of the table below and climb it again. No life lost, and no air-jump until a flipper, bumper or slingshot recharges it.

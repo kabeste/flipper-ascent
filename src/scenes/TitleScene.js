@@ -8,7 +8,7 @@ import { addBloom, FONT, gothicReady, onSpaceTap, PURPLE, STONE, STONE_HEX } fro
 import { goldTitle, lavaTitle } from '../titleText.js';
 import { drawKeyboard } from './KeysScene.js';
 import { ITEMS, addItemSprite, bequest, drawItem } from '../items.js';
-import { getMode, reducedEffects, setMode, setReducedEffects } from '../settings.js';
+import { bestTime, formatTime, getMode, reducedEffects, setMode, setReducedEffects } from '../settings.js';
 import { Atmosphere } from '../effects.js';
 
 export class TitleScene extends Phaser.Scene {
@@ -69,6 +69,12 @@ export class TitleScene extends Phaser.Scene {
       const label = this.add.text(cx + (i ? 62 : -62), y, mode.toUpperCase(), { fontFamily: FONT, fontSize: '22px', color: PURPLE })
         .setOrigin(0.5).setInteractive({ useHandCursor: true });
       label.on('pointerdown', () => choose(mode));
+      // The best time to reach Heaven on this difficulty, beside its button.
+      const best = bestTime(mode);
+      if (best) {
+        this.add.text(cx + (i ? 126 : -126), y, `Best ${formatTime(best)}`, { fontFamily: FONT, fontSize: '16px', color: PURPLE })
+          .setOrigin(i ? 0 : 1, 0.5);
+      }
       return { mode, label };
     });
     const draw = () => {

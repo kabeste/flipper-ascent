@@ -97,6 +97,10 @@ that thing now.
 - `gate-arch.png`, `wall@firmament.png`, `wall-joint@firmament.png`: pale cream stone in stepped ribs,
   after a set of nested arches; the walls and their round bosses share the arch's profile (drawn
   by `art/pixel/firmament.mjs`).
+- `table@firmament.png`: white marble slabs with soft grey veins, toned down like the other floors,
+  with a little arched recess near each side wall holding a marble statue of the demon as an angel
+  (a PixelLab image, mirrored for the right side). Drawn by `art/pixel/firmament-table.mjs`; the
+  PixelLab candidates are in `art/pixel/firmament-table/`.
 - `shield@firmament.png`: a golden heater shield in profile, with a boss and a grip (drawn by `art/pixel/shield.mjs`).
 - `gate.png`: a leaf of wrought gold scrollwork, after a sunlit iron gate (drawn by `art/pixel/gate.mjs`).
 - `platform.png`, `doorway.png`, `doorway-front.png`: a riveted gold plate with a row of hanging teeth,

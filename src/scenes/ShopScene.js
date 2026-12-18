@@ -29,7 +29,8 @@ export class ShopScene extends Phaser.Scene {
     this.add.rectangle(cx, VIEW_H / 2, VIEW_W, VIEW_H, COLORS.bg, 0.94).setInteractive();
     if (shop.cast) {
       // The end of the climb: one last purchase, for whoever climbs next.
-      this.add.text(cx, 105, 'YOU REACHED HEAVEN', { fontFamily: FONT, fontSize: '36px', color: '#bfe8ff' }).setOrigin(0.5);
+      this.add.text(cx, 95, 'YOU REACHED HEAVEN', { fontFamily: FONT, fontSize: '36px', color: '#bfe8ff' }).setOrigin(0.5);
+      if (game.timeLine) this.add.text(cx, 132, game.timeLine(), { fontFamily: FONT, fontSize: '18px', color: '#e9dcff' }).setOrigin(0.5);
       this.add.text(cx, 272, 'Cast one item down into the Inferno for the next climber.',
         { fontFamily: FONT, fontSize: '16px', color: '#e9dcff' }).setOrigin(0.5);
     }

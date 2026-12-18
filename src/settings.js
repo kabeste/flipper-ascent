@@ -24,3 +24,27 @@ export function setReducedEffects(on) {
   reduce = on;
   try { localStorage.setItem(REDUCE, on ? '1' : '0'); } catch { /* keep it in memory only */ }
 }
+
+// The best time to reach Heaven, in seconds, for each difficulty.
+const BEST = 'flipper-ascent.best.';
+const best = {};
+for (const m of ['easy', 'hard']) {
+  try { const v = parseFloat(localStorage.getItem(BEST + m)); if (v > 0) best[m] = v; } catch { /* none yet */ }
+}
+
+/** The best time for `m` in seconds, or undefined if it's never been finished. */
+export const bestTime = (m) => best[m];
+
+/** Record a finished climb's time; returns true if it's a new best for that difficulty. */
+export function recordTime(m, seconds) {
+  if (best[m] && best[m] <= seconds) return false;
+  best[m] = seconds;
+  try { localStorage.setItem(BEST + m, String(seconds)); } catch { /* keep it in memory only */ }
+  return true;
+}
+
+/** 83.4 -> "1:23". */
+export function formatTime(seconds) {
+  const s = Math.floor(seconds);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}

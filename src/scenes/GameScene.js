@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { VIEW_W, VIEW_H, HUD_H, TABLE_H, TABLE_GAP, FIELD, PHYS, COLORS } from '../constants.js';
 import { Sim } from '../sim.js';
 import { buildRun } from '../run.js';
-import { getMode, reducedEffects } from '../settings.js';
+import { formatTime, getMode, recordTime, reducedEffects } from '../settings.js';
 import { Atmosphere, Sparks } from '../effects.js';
 import { TableView, PLUNGER_TRAVEL, EXIT_PAD, drawCrystal } from '../tableView.js';
 import { drawAngel, drawCurled, drawUncurled } from '../demon.js';
@@ -49,6 +49,9 @@ export class GameScene extends Phaser.Scene {
     this.shops = stockShops();
     this.slowLeft = 0;
     this.hitStop = 0; // seconds the action freezes for on a big hit
+    this.mode = getMode(); // the difficulty this climb was started on
+    this.elapsed = 0; // seconds of play so far: pauses and shops don't count
+    this.timing = true;
     this.reduced = reducedEffects();
     this.squash = null; // the ball flattening after an impact
     this.lastV = { x: 0, y: 0 };
@@ -247,6 +250,7 @@ export class GameScene extends Phaser.Scene {
 
   update(_t, deltaMs) {
     const real = Math.min(deltaMs, 50) / 1000;
+    if (this.timing) this.elapsed += real; // real time, so slowing time doesn't slow the clock
     // Hit-stop: everything holds still for a moment on a big hit.
     const frozen = this.hitStop > 0;
     this.hitStop = Math.max(0, this.hitStop - real);
@@ -462,6 +466,9 @@ export class GameScene extends Phaser.Scene {
 
   /** Through the gate: stand up, burst into light, and float off the top as an angel. */
   redeem() {
+    // The clock stops at the gate.
+    this.timing = false;
+    this.newBest = recordTime(this.mode, this.elapsed);
     const p = this.table.platform;
     const floor = p.y - p.r;
     const a = this.actor = { x: this.sim.ball.x, y: floor - PHYS.ballR, pose: 'curled', dir: 1, glow: 0 };
@@ -489,8 +496,13 @@ export class GameScene extends Phaser.Scene {
       this.scene.launch('Shop', { shop: castShop(), game: this, then: toTitle });
       this.scene.pause();
     } else {
-      this.finish('YOU REACHED HEAVEN', 'The horde will have to wait.', '#bfe8ff', 'continue', toTitle);
+      this.finish('YOU REACHED HEAVEN', `${this.timeLine()}\nThe horde will have to wait.`, '#bfe8ff', 'continue', toTitle);
     }
+  }
+
+  /** The finished climb's time, and whether it beat the best for its difficulty. */
+  timeLine() {
+    return `${this.mode === 'hard' ? 'Hard' : 'Easy'} in ${formatTime(this.elapsed)}${this.newBest ? ', a new best!' : ''}`;
   }
 
   /** Drained from a higher table: drop through the ceiling of the one below. */
@@ -565,7 +577,7 @@ export class GameScene extends Phaser.Scene {
     this.isOver = true;
     this.actor = GONE;
     const cx = VIEW_W / 2;
-    const text = (y, str, size, c) => this.add.text(cx, y, str, { fontFamily: FONT, fontSize: `${size}px`, color: c }).setOrigin(0.5);
+    const text = (y, str, size, c) => this.add.text(cx, y, str, { fontFamily: FONT, fontSize: `${size}px`, color: c, align: 'center' }).setOrigin(0.5);
     const overlay = this.add.container(0, 0, [
       this.add.rectangle(cx, VIEW_H / 2, VIEW_W, VIEW_H, COLORS.bg, 0.82),
       text(430, title, 36, color),

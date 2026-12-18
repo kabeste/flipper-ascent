@@ -12,8 +12,8 @@ const rand = () => {
   return seed / 4294967296;
 };
 
-export function playBall(table, { jumps }) {
-  const sim = new Sim(table);
+export function playBall(table, { jumps, weight = 1 }) {
+  const sim = new Sim(table, { weight });
   let b = sim.ball;
   if (!table.lane) b.vy *= 0.97 + 0.06 * rand();
   const r = { flips: 0, jumps: 0, unstick: 0, time: 0, end: 'timeout' };

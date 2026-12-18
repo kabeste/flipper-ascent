@@ -25,21 +25,33 @@ export function setReducedEffects(on) {
   try { localStorage.setItem(REDUCE, on ? '1' : '0'); } catch { /* keep it in memory only */ }
 }
 
-// The best time to reach Heaven, in seconds, for each difficulty.
+// The best time to reach Heaven, in seconds, for each climber and difficulty, kept as
+// flipper-ascent.best.<mode>.<climber>. Times from before there were climbers to pick were all
+// Stinker's, so they become his.
 const BEST = 'flipper-ascent.best.';
 const best = {};
+const read = (key) => { try { const v = parseFloat(localStorage.getItem(BEST + key)); return v > 0 ? v : undefined; } catch { return undefined; } };
+const write = (key, v) => { try { localStorage.setItem(BEST + key, String(v)); } catch { /* keep it in memory only */ } };
 for (const m of ['easy', 'hard']) {
-  try { const v = parseFloat(localStorage.getItem(BEST + m)); if (v > 0) best[m] = v; } catch { /* none yet */ }
+  const old = read(m);
+  if (old && !read(`${m}.stinker`)) write(`${m}.stinker`, old);
+  try { localStorage.removeItem(BEST + m); } catch { /* nothing to tidy */ }
 }
 
-/** The best time for `m` in seconds, or undefined if it's never been finished. */
-export const bestTime = (m) => best[m];
+/** The best time for climber `who` on difficulty `m`, in seconds, or undefined if never finished. */
+export function bestTime(m, who) {
+  const key = `${m}.${who}`;
+  if (!(key in best)) best[key] = read(key);
+  return best[key];
+}
 
-/** Record a finished climb's time; returns true if it's a new best for that difficulty. */
-export function recordTime(m, seconds) {
-  if (best[m] && best[m] <= seconds) return false;
-  best[m] = seconds;
-  try { localStorage.setItem(BEST + m, String(seconds)); } catch { /* keep it in memory only */ }
+/** Record a finished climb's time; returns true if it's a new best for that climber and difficulty. */
+export function recordTime(m, who, seconds) {
+  const key = `${m}.${who}`;
+  const was = bestTime(m, who);
+  if (was && was <= seconds) return false;
+  best[key] = seconds;
+  write(key, seconds);
   return true;
 }
 

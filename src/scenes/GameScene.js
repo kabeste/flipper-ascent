@@ -9,7 +9,7 @@ import { drawAngel, drawCurled, drawUncurled } from '../demon.js';
 import { drawHorde, hordeSprites } from '../horde.js';
 import { addSprite, artFor, faceLeft } from '../art.js';
 import { addHeadItems, character, dressSprite, placeHeadItem } from '../characters.js';
-import { sfx, toggleMute, unlockAudio } from '../sfx.js';
+import { playMusic, sfx, toggleMute, unlockAudio } from '../sfx.js';
 import { addBloom, addKeysButton, FONT, GOTHIC, gothicReady, onSpaceTap } from '../ui.js';
 import { Controls } from '../controls.js';
 import { ITEMS, addItemSprite, castShop, drawItem, stockShops, takeBequest } from '../items.js';
@@ -34,8 +34,9 @@ export class GameScene extends Phaser.Scene {
   create() {
     // A new climb every time: the generated tables change from run to run.
     this.tables = buildRun(undefined, getMode());
-    this.views = this.tables.map((table, i) => new TableView(this, new Sim(table), offsetOf(i)));
+    this.views = this.tables.map((table, i) => new TableView(this, new Sim(table, { weight: character().weight }), offsetOf(i)));
     this.current = 0;
+    this.mortalRealm = this.tables.findIndex((t) => t.name === 'Mortal Realm'); // where the Inferno's music ends
     this.highest = 0;
     this.charge = 0;
     this.charging = false;
@@ -258,6 +259,7 @@ export class GameScene extends Phaser.Scene {
   // ---------------------------------------------------------------- update
 
   update(_t, deltaMs) {
+    playMusic(this.current < this.mortalRealm ? 'inferno' : null); // the Inferno tables' track; quiet above, for now
     const real = Math.min(deltaMs, 50) / 1000;
     if (this.timing) this.elapsed += real; // real time, so slowing time doesn't slow the clock
     // Hit-stop: everything holds still for a moment on a big hit.
@@ -297,7 +299,9 @@ export class GameScene extends Phaser.Scene {
   }
 
   handle({ type, value }) {
-    sfx[type]?.(value);
+    // Draining into the horde has its own recorded sound; other drains drop you a table.
+    if (type === 'drain') (this.current === 0 && !this.wearing('shield')?.charged ? sfx.horde : sfx.drain)();
+    else sfx[type]?.(value);
     this.view.hit(type, value);
     this.impact(type, value);
     if (type === 'landed') this.ascend();
@@ -477,7 +481,7 @@ export class GameScene extends Phaser.Scene {
   redeem() {
     // The clock stops at the gate.
     this.timing = false;
-    this.newBest = recordTime(this.mode, this.elapsed);
+    this.newBest = recordTime(this.mode, character().id, this.elapsed);
     const p = this.table.platform;
     const floor = p.y - p.r;
     const a = this.actor = { x: this.sim.ball.x, y: floor - PHYS.ballR, pose: 'curled', dir: 1, glow: 0 };
@@ -509,7 +513,7 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  /** The finished climb's time, and whether it beat the best for its difficulty. */
+  /** The finished climb's time, and whether it beat this climber's best for its difficulty. */
   timeLine() {
     return `${this.mode === 'hard' ? 'Hard' : 'Easy'} in ${formatTime(this.elapsed)}${this.newBest ? ', a new best!' : ''}`;
   }

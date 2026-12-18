@@ -3,7 +3,7 @@ import { VIEW_W, VIEW_H, COLORS } from '../constants.js';
 import { drawUncurled } from '../demon.js';
 import { drawHorde, hordeSprites } from '../horde.js';
 import { addSprite, loadArt, present, setUpArt } from '../art.js';
-import { unlockAudio } from '../sfx.js';
+import { playMusic, sfx, unlockAudio } from '../sfx.js';
 import { addBloom, FONT, GOTHIC, gothicReady, onSpaceTap, PURPLE, STONE, STONE_HEX } from '../ui.js';
 import { goldTitle, steelTitle } from '../titleText.js';
 import { drawKeyboard } from './KeysScene.js';
@@ -67,24 +67,29 @@ export class TitleScene extends Phaser.Scene {
     gothicReady().then(() => { if (this.sys.isActive()) this.curveName(); });
     this.addPicker(cx);
     this.showClimber();
+    // Click the climber in the circle and it laughs, each in its own voice.
+    this.add.zone(cx, 420, 180, 180)
+      .setInteractive(new Phaser.Geom.Circle(90, 90, 90), Phaser.Geom.Circle.Contains)
+      .on('pointerdown', () => { unlockAudio(); sfx.laugh(character().id); })
+      .input.cursor = 'pointer';
     this.horde = hordeSprites(this, { x0: 0, width: VIEW_W, rows: 4 });
     this.input.keyboard.on('keydown', unlockAudio);
+    this.input.on('pointerdown', unlockAudio); // a click on the picker or a button starts the sound too
+    playMusic('inferno'); // starts once the browser allows sound, with the first key or click
     onSpaceTap(this, () => this.scene.start('Game'));
   }
 
   /** Easy or Hard, chosen with a click or the arrow keys, and remembered. */
   addModeToggle(cx, y) {
+    this.bestTexts = {};
     const pill = this.add.graphics();
     const options = ['easy', 'hard'].map((mode, i) => {
       const label = this.add.text(cx + (i ? 62 : -62), y, mode.toUpperCase(), { fontFamily: FONT, fontSize: '22px', color: PURPLE })
         .setOrigin(0.5).setInteractive({ useHandCursor: true });
       label.on('pointerdown', () => choose(mode));
-      // The best time to reach Heaven on this difficulty, beside its button.
-      const best = bestTime(mode);
-      if (best) {
-        this.add.text(cx + (i ? 126 : -126), y, `Best ${formatTime(best)}`, { fontFamily: FONT, fontSize: '16px', color: PURPLE })
-          .setOrigin(i ? 0 : 1, 0.5);
-      }
+      // The picked climber's best time to reach Heaven on this difficulty, beside its button.
+      this.bestTexts[mode] = this.add.text(cx + (i ? 126 : -126), y, '', { fontFamily: FONT, fontSize: '16px', color: PURPLE })
+        .setOrigin(i ? 0 : 1, 0.5);
       return { mode, label };
     });
     const draw = () => {
@@ -111,6 +116,14 @@ export class TitleScene extends Phaser.Scene {
     label.on('pointerdown', flip);
     this.input.keyboard.on('keydown-F', flip);
     draw();
+  }
+
+  /** Each difficulty's best time for the picked climber, beside its button. */
+  showBest() {
+    for (const [mode, text] of Object.entries(this.bestTexts ?? {})) {
+      const best = bestTime(mode, character().id);
+      text.setText(best ? `Best ${formatTime(best)}` : '');
+    }
   }
 
   /**
@@ -150,6 +163,7 @@ export class TitleScene extends Phaser.Scene {
   showClimber() {
     const c = character();
     this.curveName();
+    this.showBest();
     if (this.gift) {
       this.giftIcon?.destroy();
       const note = this.giftNote.setText(`The next climber starts with the ${ITEMS[this.gift].name}`);

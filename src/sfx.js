@@ -1,5 +1,19 @@
-// Tiny WebAudio synth, trimmed from Flipper Frenzy. No audio files.
+// Tiny WebAudio synth, trimmed from Flipper Frenzy, plus recorded sounds from assets/sounds/.
+import hordeWav from '../assets/sounds/horde.wav?url';
+import hauntingMemories from '../assets/music/haunting-memories.mp3?url';
+import laughStinker from '../assets/sounds/laugh-stinker.wav?url';
+import laughRosalee from '../assets/sounds/laugh-rosalee.wav?url';
+import laughXerxes from '../assets/sounds/laugh-xerxes.wav?url';
+
 let ctx = null;
+const SAMPLES = {
+  horde: hordeWav,
+  'laugh-stinker': laughStinker,
+  'laugh-rosalee': laughRosalee,
+  'laugh-xerxes': laughXerxes,
+  'music-inferno': hauntingMemories,
+};
+const decoded = {}; // name -> AudioBuffer, or a promise of one while it loads
 let master = null;
 let muted = false;
 
@@ -11,16 +25,112 @@ export function unlockAudio() {
       master = ctx.createGain();
       master.gain.value = 0.25;
       master.connect(ctx.destination);
+      musicBus = ctx.createGain();
+      musicBus.gain.value = muted ? 0 : MUSIC_VOL;
+      musicBus.connect(ctx.destination);
     } catch {
       ctx = null;
     }
   }
   if (ctx?.state === 'suspended') ctx.resume();
+  if (ctx) for (const name of Object.keys(SAMPLES)) load(name);
+  syncMusic();
+}
+
+/** Fetches and decodes a recorded sound once; later calls reuse it. */
+function load(name) {
+  if (!decoded[name]) {
+    decoded[name] = fetch(SAMPLES[name])
+      .then((r) => r.arrayBuffer())
+      .then((data) => ctx.decodeAudioData(data))
+      .then((buf) => (decoded[name] = buf))
+      .catch(() => (decoded[name] = null));
+  }
+  return decoded[name];
+}
+
+/** Plays a recorded sound; one still loading (the first click turns sound on) plays once it's ready. */
+function sample(name, vol = 1) {
+  if (!ctx || muted) return;
+  const buf = decoded[name];
+  if (buf && !(buf instanceof AudioBuffer)) {
+    const asked = ctx.currentTime;
+    buf.then?.(() => { if (ctx.currentTime - asked < 1) sample(name, vol); });
+    return;
+  }
+  if (!buf || ctx.state !== 'running') return;
+  const src = ctx.createBufferSource();
+  const g = ctx.createGain();
+  src.buffer = buf;
+  g.gain.value = vol;
+  src.connect(g).connect(master);
+  src.start();
 }
 
 export function toggleMute() {
   muted = !muted;
+  if (musicBus) musicBus.gain.setTargetAtTime(muted ? 0 : MUSIC_VOL, ctx.currentTime, 0.05);
   return muted;
+}
+
+// Music: one looping track at a time, by zone ('inferno' for the title and the Inferno tables, or
+// null for silence). Each pass of the loop fades in over its first FADE seconds and out over its
+// last, and the next pass starts as this one fades out, so the seam is a soft crossfade. Changing
+// track fades the old one out over a second.
+const MUSIC_VOL = 0.175; // under the effects
+const FADE = 1.5;
+let musicBus = null;
+let wanted = null;
+let playing = null; // { name, gain, sources, timer }
+
+/** Asks for a zone's track, or null for none; calling it again with the same one changes nothing. */
+export function playMusic(name) {
+  if (name === wanted) return;
+  wanted = name;
+  syncMusic();
+}
+
+function syncMusic() {
+  if (!ctx || ctx.state !== 'running' || playing?.name === wanted) return;
+  if (playing) stopTrack(playing);
+  playing = null;
+  if (!wanted) return;
+  const key = `music-${wanted}`;
+  if (!(decoded[key] instanceof AudioBuffer)) {
+    Promise.resolve(load(key)).then(() => { if (decoded[key] instanceof AudioBuffer) syncMusic(); });
+    return;
+  }
+  const gain = ctx.createGain();
+  gain.connect(musicBus);
+  playing = { name: wanted, key, gain, sources: [], timer: 0 };
+  loopFrom(playing, ctx.currentTime + 0.05);
+}
+
+/** One pass of the loop starting at `t`, faded at both ends; it queues the next pass. */
+function loopFrom(track, t) {
+  const buf = decoded[track.key];
+  const end = t + buf.duration;
+  const src = ctx.createBufferSource();
+  const g = ctx.createGain();
+  src.buffer = buf;
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(1, t + FADE);
+  g.gain.setValueAtTime(1, end - FADE);
+  g.gain.linearRampToValueAtTime(0, end);
+  src.connect(g).connect(track.gain);
+  src.start(t);
+  src.stop(end + 0.05);
+  track.sources = [...track.sources.filter((s) => s.endsAt > ctx.currentTime), Object.assign(src, { endsAt: end })];
+  const next = end - FADE;
+  track.timer = setTimeout(() => { if (playing === track) loopFrom(track, next); }, Math.max(0, (next - ctx.currentTime - 2) * 1000));
+}
+
+function stopTrack(track) {
+  clearTimeout(track.timer);
+  const now = ctx.currentTime;
+  track.gain.gain.setValueAtTime(track.gain.gain.value, now);
+  track.gain.gain.linearRampToValueAtTime(0, now + 1);
+  for (const s of track.sources) { try { s.stop(now + 1.05); } catch { /* already stopped */ } }
 }
 
 function tone(freq, dur, { type = 'square', vol = 0.5, slide = 0, delay = 0 } = {}) {
@@ -57,7 +167,9 @@ export const sfx = {
   slow: () => tone(600, 1.2, { type: 'sine', vol: 0.25, slide: -450 }),
   buy: () => [440, 660].forEach((f, i) => tone(f, 0.12, { type: 'square', vol: 0.18, delay: i * 0.07 })),
   nope: () => tone(120, 0.15, { type: 'sawtooth', vol: 0.2 }),
-  drain: () => tone(220, 0.7, { type: 'sawtooth', vol: 0.25, slide: -180 }),
+  drain: () => tone(220, 0.7, { type: 'sawtooth', vol: 0.25, slide: -180 }), // falling to the table below
+  horde: () => sample('horde'), // draining into the horde: a recording
+  laugh: (who) => sample(`laugh-${who}`), // a climber clicked on the title screen
   gameOver: () => [220, 185, 147, 98].forEach((f, i) => tone(f, 0.5, { type: 'sawtooth', vol: 0.22, delay: i * 0.22 })),
   landed: () => [220, 262, 330, 440].forEach((f, i) => tone(f, 0.25, { type: 'triangle', vol: 0.35, delay: i * 0.09 })),
 };

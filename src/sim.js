@@ -7,8 +7,16 @@ const BALL_SAVE = 6; // seconds after arriving in which a drain sends you back u
 // A table can carry its own (Easy mode): { seconds, untilFlip: false } keeps it after flipping too.
 
 export class Sim {
-  constructor(table) {
+  /**
+   * `weight` is the climber's ball weight, 1 normal. A heavier ball falls a little faster, and the
+   * bumpers, slingshots, flippers and its own jumps throw it less far; a lighter one the opposite.
+   */
+  constructor(table, { weight = 1 } = {}) {
     this.table = table;
+    this.weight = weight;
+    this.gravity = PHYS.gravity * (1 + (weight - 1) * 0.5);
+    this.push = 1 / Math.sqrt(weight); // flippers and jumps: a push of the same strength
+    this.kick = 1 / weight; // bumpers and slingshots
     this.left = false; // flipper inputs, set by the caller
     this.right = false;
     this.events = [];
@@ -64,8 +72,8 @@ export class Sim {
   jump(dir) {
     const b = this.ball;
     if (!this.active || this.inLane || !b.canJump || b.sinceFlipper < AIRBORNE) return false;
-    b.vx = dir * Math.max(JUMP.side, dir * b.vx + JUMP.boost);
-    b.vy = Math.min(b.vy, -JUMP.up);
+    b.vx = dir * Math.max(JUMP.side * this.push, dir * b.vx + JUMP.boost * this.push);
+    b.vy = Math.min(b.vy, -JUMP.up * this.push);
     if (b.spareJumps > 0) b.spareJumps -= 1;
     else b.canJump = false;
     b.uncurl = JUMP.uncurl;
@@ -116,7 +124,7 @@ export class Sim {
     for (const f of this.flippers) f.hitCool = Math.max(0, (f.hitCool ?? 0) - h);
     this.save = Math.max(0, this.save - h);
     b.uncurl = Math.max(0, b.uncurl - h);
-    b.vy += PHYS.gravity * h;
+    b.vy += this.gravity * h;
     b.x += b.vx * h;
     b.y += b.vy * h;
     this.collide(b);
@@ -253,8 +261,8 @@ export class Sim {
       const hit = collideCapsule(b, s.ax, s.ay, s.bx, s.by, 4, 4, 0.5);
       const side = (b.x - s.ax) * s.nx + (b.y - s.ay) * s.ny;
       if (hit > 60 && side > 0) {
-        b.vx += s.nx * PHYS.slingKick;
-        b.vy += s.ny * PHYS.slingKick;
+        b.vx += s.nx * PHYS.slingKick * this.kick;
+        b.vy += s.ny * PHYS.slingKick * this.kick;
         this.recharge(b);
         this.emit('sling', i);
       }
@@ -262,7 +270,7 @@ export class Sim {
 
     for (const f of this.flippers) {
       const hit = collideCapsule(b, f.pivot.x, f.pivot.y, f.tip.x, f.tip.y, FLIPPER.r0, FLIPPER.r1, 0.25,
-        (t) => ({ x: f.tvx * t, y: f.tvy * t }));
+        (t) => ({ x: f.tvx * t * this.push, y: f.tvy * t * this.push }));
       if (hit > 0) {
         // A real hit: a swing, or a ball arriving fast. Not a ball resting in the cradle.
         const swinging = Math.hypot(f.tvx, f.tvy) > 50;
@@ -277,7 +285,7 @@ export class Sim {
     }
 
     bumpers.forEach((c, i) => {
-      if (collideCircle(b, c.x, c.y, c.r, 0.9, PHYS.bumperKick) > 0) {
+      if (collideCircle(b, c.x, c.y, c.r, 0.9, PHYS.bumperKick * this.kick) > 0) {
         this.recharge(b);
         this.emit('bumper', i);
       }

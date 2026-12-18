@@ -8,7 +8,7 @@ import { TableView, PLUNGER_TRAVEL, EXIT_PAD, drawCrystal } from '../tableView.j
 import { drawAngel, drawCurled, drawUncurled } from '../demon.js';
 import { drawHorde, hordeSprites } from '../horde.js';
 import { addSprite, artFor, faceLeft } from '../art.js';
-import { addHeadItems, dressSprite, placeHeadItem } from '../stinker.js';
+import { addHeadItems, character, dressSprite, placeHeadItem } from '../characters.js';
 import { sfx, toggleMute, unlockAudio } from '../sfx.js';
 import { addBloom, addKeysButton, FONT, GOTHIC, gothicReady, onSpaceTap } from '../ui.js';
 import { Controls } from '../controls.js';
@@ -63,17 +63,18 @@ export class GameScene extends Phaser.Scene {
     this.demonGfx = this.add.graphics();
     this.atmosphere = new Atmosphere(this);
     this.sparks = new Sparks(this);
-    // Demon sprites where the art list has them, one per pose, shown one at a time.
+    // The picked climber's sprites where the art list has them, one per pose, shown one at a time.
     this.demonSprites = {};
-    const ballKey = artFor('demon-ball');
+    const keys = character().keys;
+    const ballKey = artFor(keys.ball);
     // After-images trailing a fast ball: flat silhouettes, fading.
     this.ghosts = ballKey && !this.reduced ? Array.from({ length: 5 }, () =>
       addSprite(this, ballKey).setVisible(false).setTintMode(Phaser.TintModes.FILL)) : [];
     this.history = [];
-    // What Stinker wears on its head: spare horns behind the head, so made first; halos brought in front.
+    // What the climber wears on its head: spare horns behind the head, so made first; halos brought in front.
     this.headItems = addHeadItems(this, false);
     for (const pose of ['ball', 'leap', 'walk', 'stand']) {
-      const key = artFor(`demon-${pose}`);
+      const key = artFor(keys[pose]);
       if (key) this.demonSprites[pose] = addSprite(this, key).setVisible(false);
     }
     // The ball sits in a box that is turned and scaled to squash and stretch it, while the
@@ -83,7 +84,7 @@ export class GameScene extends Phaser.Scene {
       const { spareHorns, ...halos } = this.ballItems;
       this.ballBox = this.add.container(0, 0, [spareHorns, this.demonSprites.ball, ...Object.values(halos)].filter(Boolean)).setVisible(false);
     }
-    if (artFor('angel')) this.demonSprites.angel = addSprite(this, 'angel').setVisible(false);
+    if (artFor(keys.angel)) this.demonSprites.angel = addSprite(this, keys.angel).setVisible(false);
     for (const halo of [this.headItems.gildedHalo, this.headItems.crackedHalo]) if (halo) this.children.bringToTop(halo);
     // A spent ball is drained of colour: grey with a cold blue cast, like the code drawing's demonSpent.
     if (this.demonSprites.ball) {
@@ -151,8 +152,8 @@ export class GameScene extends Phaser.Scene {
     gothicReady().then(() => this.hudTable.setFontFamily(GOTHIC)); // redraw once the font is in
     addKeysButton(this, VIEW_W / 2, 40, { fixed: true });
     this.hudLives = this.add.graphics().setScrollFactor(0).setDepth(11);
-    // Lives are the demon's own curled-up head where there's a sprite for it.
-    const head = artFor('demon-ball');
+    // Lives are the climber's own curled-up head where there's a sprite for it.
+    const head = artFor(character().keys.ball) ?? artFor('demon-ball');
     this.lifeSprites = head && Array.from({ length: LIVES }, (_, i) =>
       addSprite(this, head, VIEW_W - 28 - (LIVES - 1 - i) * 34, 29).setScrollFactor(0).setDepth(11));
     this.hudItems = this.add.graphics().setScrollFactor(0).setDepth(11);
@@ -626,7 +627,7 @@ export class GameScene extends Phaser.Scene {
       placeHeadItem(this.ballItems, head, sprite);
       return true;
     }
-    // The diaper in the colour of the legs item worn.
+    // The outfit in the colour of the legs item worn.
     dressSprite(sprite, sprite.texture.key.split('~')[0], this.gear.legs?.id);
     sprite.setVisible(true).setPosition(x, y + this.view.offsetY).setRotation(rotation);
     faceLeft(sprite, dir < 0);

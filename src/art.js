@@ -5,6 +5,7 @@
 // art can be replaced one piece at a time. A table can have its own version of a sprite:
 // bumper@inferno.png is used in the Inferno, bumper.png everywhere else. See ART.md.
 import Phaser from 'phaser';
+import { CHARACTERS } from './characterList.js';
 
 /**
  * How many screen pixels each art pixel covers. Everything is drawn at 1, so all the art shares
@@ -59,19 +60,20 @@ export const ART = {
   // physics ball's size. Walk and stand put their feet on the bottom row: the game holds a
   // standing demon's position 26 px above the floor, so their origin sits in the head.
   'demon-ball': { w: 28, h: 28, note: 'Curled up: only the round head shows, face on, horns up. 26 px across, the size of the physics ball; the game spins it as it rolls. Turns grey when its jump is spent.' },
-  // Stinker wears a big purple diaper in every pose that shows its body. Purple is the bare diaper;
-  // the game recolours it for the legs item worn (see DIAPER_HUES), so there's one sheet per pose.
-  'demon-leap': { w: 32, h: 32, origin: [19, 15], diaper: true, note: 'Uncurled mid air-jump, diving to the right (mirrored for left), body trailing behind, in its diaper. Origin at the middle of the head, where the ball was.' },
-  'demon-walk': { w: 28, h: 36, frames: 4, fps: 10, origin: [16, 9], diaper: true, note: 'Walking to the right along a platform (mirrored for left), in its diaper. Feet on row 34, the last but one: 26 px below the origin.' },
-  'demon-stand': { w: 28, h: 36, origin: [16, 9], diaper: true, note: 'Standing, facing right, lined up with demon-walk. Used for the moment before walking off and for climbing out of the horde.' },
-  angel: { w: 48, h: 60, frames: 4, fps: 9, origin: [33, 24], diaper: true, note: 'The redeemed demon, light blue with big white wings, a halo and its diaper, flapping. Faces right; floats up off the top of the screen. Origin lined up with demon-stand\'s, so the head stays put.' },
+  // Stinker, the first climber (src/characterList.js). It wears a big purple diaper in every pose
+  // that shows its body; the game recolours the purple for the legs item worn (see OUTFIT_HUES), so
+  // there's one sheet per pose. The other climbers' sprites are listed below the art list.
+  'demon-leap': { w: 32, h: 32, origin: [19, 15], outfit: true, note: 'Uncurled mid air-jump, diving to the right (mirrored for left), body trailing behind, in its diaper. Origin at the middle of the head, where the ball was.' },
+  'demon-walk': { w: 28, h: 36, frames: 4, fps: 10, origin: [16, 9], outfit: true, note: 'Walking to the right along a platform (mirrored for left), in its diaper. Feet on row 34, the last but one: 26 px below the origin.' },
+  'demon-stand': { w: 28, h: 36, origin: [16, 9], outfit: true, note: 'Standing, facing right, lined up with demon-walk. Used for the moment before walking off and for climbing out of the horde.' },
+  angel: { w: 48, h: 60, frames: 4, fps: 9, origin: [33, 24], outfit: true, note: 'The redeemed demon, light blue with big white wings, a halo and its diaper, flapping. Faces right; floats up off the top of the screen. Origin lined up with demon-stand\'s, so the head stays put.' },
 
-  'title-demon': { w: 87, h: 125, frames: 5, fps: 6, origin: [44, 63], diaper: true, note: 'Stinker on the title screen, in the gold circle (about 190 px across): big, facing you, small mouth, breathing. Origin at the middle of the body; the game bobs it gently.' },
-  'title-demon-smile': { w: 87, h: 125, frames: 9, fps: 8, loop: false, origin: [44, 63], diaper: true, note: 'Played now and then between idle loops: a wide smile with squinting eyes, then back. Same box and origin as title-demon, and it starts and ends on title-demon\'s first frame, so nothing jumps.' },
-  'title-demon-yawn': { w: 87, h: 125, frames: 13, fps: 8, loop: false, origin: [44, 63], diaper: true, note: 'Like title-demon-smile: a big yawn, eyes shut and arms up.' },
-  'title-demon-blink': { w: 87, h: 125, frames: 5, fps: 12, loop: false, origin: [44, 63], diaper: true, note: 'Like title-demon-smile: a blink.' },
+  'title-demon': { w: 108, h: 133, frames: 5, fps: 6, origin: [53, 64], outfit: true, note: 'Stinker on the title screen, in the gold circle (about 190 px across): big, facing you, small mouth, breathing. Every climber\'s title strips share this box and origin. Origin at the middle of the body; the game bobs it gently.' },
+  'title-demon-smile': { w: 108, h: 133, frames: 9, fps: 8, loop: false, origin: [53, 64], outfit: true, note: 'Played now and then between idle loops: a wide smile with squinting eyes, then back. Same box and origin as title-demon, and it starts and ends on title-demon\'s first frame, so nothing jumps.' },
+  'title-demon-yawn': { w: 108, h: 133, frames: 13, fps: 8, loop: false, origin: [53, 64], outfit: true, note: 'Like title-demon-smile: a big yawn, eyes shut and arms up.' },
+  'title-demon-blink': { w: 108, h: 133, frames: 5, fps: 12, loop: false, origin: [53, 64], outfit: true, note: 'Like title-demon-smile: a blink.' },
 
-  // What Stinker wears on its head (src/stinker.js puts it on the head anchor of each frame)
+  // What a climber wears on its head, the same for all of them (src/characters.js puts it on the head anchor of each frame)
   'stinker-gildedHalo': { w: 17, h: 7, origin: [8, 7], note: 'The Gilded Halo floating over Stinker\'s head in play and on the ball.' },
   'stinker-crackedHalo': { w: 17, h: 7, origin: [8, 7], note: 'The Cracked Halo over Stinker\'s head: about a third broken away.' },
   'stinker-spareHorns': { w: 19, h: 9, origin: [10, 9], note: 'The Spare Horns: a second pair, standing up from behind Stinker\'s head.' },
@@ -83,16 +85,38 @@ export const ART = {
   horde: { w: 28, h: 28, note: 'One head in the horde\'s pile, curled up like the demon. Without it the pile uses demon-ball. Rows of heads 20 px apart, darker with depth, each churning on its own; the arms that grab you are still drawn in code.' },
 };
 
+// The other climbers: the same poses as Stinker, so the same sizes and anchors; their title extras
+// and the icons of the suits and dresses their legs items become.
+{
+  const [first, ...others] = CHARACTERS;
+  for (const c of others) {
+    for (const [pose, key] of Object.entries(c.keys)) {
+      if (pose !== 'title') ART[key] = { ...ART[first.keys[pose]], note: `${c.name}: like ${first.keys[pose]}.` };
+    }
+    ART[c.keys.title] = { ...ART[first.keys.title], frames: c.idle, note: `${c.name} on the title screen, idling: like ${first.keys.title}.` };
+    for (const [name, frames] of Object.entries(c.extras)) {
+      ART[`${c.keys.title}-${name}`] = { ...ART[`${first.keys.title}-smile`], frames, fps: name === 'blink' ? 12 : 8, note: `${c.name} on the title screen, now and then: ${name}. Starts and ends on the idle pose.` };
+    }
+  }
+  const ICONS = { '-suit': [[32, 40], [16, 20]], '-dress': [[34, 42], [17, 21]] };
+  for (const [icon, [[w, h], [sw, sh]]] of Object.entries(ICONS)) {
+    for (const id of ['springheelShorts', 'hourglassShorts', 'timelessTrousers']) {
+      ART[`item-${id}${icon}`] = { w, h, note: `On a shop card, the ${id} item as a ${icon.slice(1)} seen from the front (art/pixel/items.mjs).` };
+      ART[`item-${id}${icon}-small`] = { w: sw, h: sh, note: 'The same in a HUD item slot and on the title screen.' };
+    }
+  }
+}
+
 const sheets = import.meta.glob('../assets/sprites/*.png', { eager: true, query: '?url', import: 'default' });
 
 /** Which art files are present, by key. */
 export const present = new Set();
 
-/** Spec for a key, variants (bumper@inferno) and recoloured diapers (demon-walk~gold) included. */
+/** Spec for a key, variants (bumper@inferno) and recoloured outfits (demon-walk~gold) included. */
 export const spec = (key) => ART[key.split('~')[0].split('@')[0]];
 
-/** The colours the diaper is recoloured to, as hues, by the art that sets them. The art's own is purple. */
-export const DIAPER_HUES = { gold: 46, blue: 191 };
+/** The colours an outfit (diaper, suit, dress) is recoloured to, as hues. The art's own is purple. */
+export const OUTFIT_HUES = { gold: 46, blue: 191 };
 
 /** Queues every sprite that exists. Call from the first scene's preload. */
 export function loadArt(scene) {
@@ -108,13 +132,13 @@ export function loadArt(scene) {
   }
 }
 
-/** Once loaded: crisp pixels, the recoloured diapers and an animation for each sheet that has frames. */
+/** Once loaded: crisp pixels, the recoloured outfits and an animation for each sheet that has frames. */
 export function setUpArt(scene) {
   for (const key of [...present]) {
-    if (!spec(key).diaper || key.includes('~')) continue;
-    for (const [colour, hue] of Object.entries(DIAPER_HUES)) {
+    if (!spec(key).outfit || key.includes('~')) continue;
+    for (const [colour, hue] of Object.entries(OUTFIT_HUES)) {
       const k = `${key}~${colour}`;
-      if (!scene.textures.exists(k)) scene.textures.addSpriteSheet(k, recolourDiaper(scene.textures.get(key).getSourceImage(), hue), { frameWidth: spec(key).w, frameHeight: spec(key).h });
+      if (!scene.textures.exists(k)) scene.textures.addSpriteSheet(k, recolourOutfit(scene.textures.get(key).getSourceImage(), hue), { frameWidth: spec(key).w, frameHeight: spec(key).h });
       present.add(k);
     }
   }
@@ -129,8 +153,8 @@ export function setUpArt(scene) {
   }
 }
 
-/** A copy of a sheet with the diaper's purple turned to `hue`, shading kept. Horns (a duller wine) and the angel's blue are left alone. */
-function recolourDiaper(img, hue) {
+/** A copy of a sheet with the outfit's purple turned to `hue`, shading kept. Horns (a duller wine) and the angel's blue are left alone. */
+function recolourOutfit(img, hue) {
   const c = document.createElement('canvas');
   c.width = img.width;
   c.height = img.height;
@@ -141,9 +165,12 @@ function recolourDiaper(img, hue) {
   for (let i = 0; i < d.length; i += 4) {
     if (d[i + 3] === 0) continue;
     const [h, s, l] = toHsl(d[i], d[i + 1], d[i + 2]);
-    if (h < 250 || h > 305 || s < 0.25) continue;
-    // Gold reads best a touch lighter and richer than the purple it replaces.
-    const [r, gg, b] = fromHsl(hue, Math.min(1, s * 1.1), hue < 90 ? Math.min(0.92, l * 1.15 + 0.04) : l);
+    if (h < 250 || h > 312 || s < 0.25) continue;
+    // Gold reads best a touch lighter and richer than the purple it replaces. Dark purples (Xerxes'
+    // tux) are lifted further, or the gold goes olive and the blue goes teal.
+    const lift = Math.max(0, 0.35 - l);
+    const light = hue < 90 ? Math.min(0.92, l * 1.15 + 0.04 + lift * 0.7) : l + lift * 0.5;
+    const [r, gg, b] = fromHsl(hue, Math.min(1, s * 1.1), light);
     d[i] = r;
     d[i + 1] = gg;
     d[i + 2] = b;

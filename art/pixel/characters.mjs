@@ -1,30 +1,35 @@
-// Builds Stinker's sprites (1x, no pixel resized) from the PixelLab frames in art/pixel/stinker/,
-// the item overlays for its head, and where its head is in every frame (src/stinkerHeads.json).
+// Builds the climbers' sprites (1x, no pixel resized) from the PixelLab frames in art/pixel/<id>/,
+// the head item overlays they share, and where the head is in every frame (src/characterHeads.json).
+// The characters and their sprite keys are listed in src/characterList.js.
 //
-// Side view, for play: the "Chibi demon 40" character's "Diaper big" state (a big puffy purple diaper
-// drawn as part of the body) and its "Angel diaper" state, animated by PixelLab:
-// - demon-stand: side-stand.png, the state's east rotation.
-// - demon-walk: side-walk-0..3.png, the walking-4-frames template on the state's skeleton.
-// - demon-leap: side-leap.png, the old leap frame with the diaper put on by PixelLab's edit tool
-//   (side-leap-bare.png is the frame it was made from; the state's own dive never stretched out).
-// - angel: angel-flap-0..3.png, a PixMiniMax flap of the angel state.
-// Each is cut from PixelLab's canvas at the same place as the art before it, so the head and feet
-// sit where the game expects them.
+// Side view, for play: states of the "Chibi demon 40" PixelLab character, one per climber ("Diaper
+// big", "Xerxes", "Rosalee") and one angel state each ("Angel diaper", "Angel Xerxes", "Angel
+// Rosalee"), each folder holding:
+// - side-stand.png: the state's east rotation.
+// - side-walk-0..3.png: the walking-4-frames template on the state's skeleton.
+// - side-leap.png: the original leap frame (stinker/side-leap-bare.png) dressed by PixelLab's image
+//   edit (the states' own dives never stretched out).
+// - angel-flap-0..3.png: a PixMiniMax flap of the angel state.
+// - ball-32.png (not Stinker, whose demon-ball.png came first): the ball, padded to 32 px for
+//   PixelLab's edit, dressed, and cut back to 28.
+// All are cut from PixelLab's canvases at the same places, so heads and feet sit where the game expects.
 //
-// Front view, for the title screen: front.png, a create_image_pro still of Stinker facing you, and
-// PixMiniMax animations of it (front-<name>-NN.png): an idle loop and a smile, a yawn and a blink
-// that each start and end on the still. All four strips are cut to one box so they line up.
+// Front view, for the title screen: front.png, Stinker's still facing you (Xerxes and Rosalee are
+// PixelLab edits of it), and PixMiniMax animations of it (front-<name>-NN.png): an idle loop and the
+// extras, each starting and ending on the still. Every title strip of every climber is cut to one
+// box, so they all share one art entry size and origin.
 //
-// Diaper colours aren't separate art: the game recolours the purple at load (src/art.js). Head items
+// Outfit colours aren't separate art: the game recolours the purple at load (src/art.js). Head items
 // (halos, spare horns) are drawn here as small overlays, one size for the side view and the ball, one
 // for the title, and placed on the head anchor each frame records.
-// Run: node art/pixel/stinker.mjs
+// Run: node art/pixel/characters.mjs
 import { writeFileSync } from 'node:fs';
 import { readPng, writePng, blank, blit, bbox } from './png.mjs';
 import { hornPair } from '../../src/hornArt.js';
+import { CHARACTERS } from '../../src/characterList.js';
 
-const DIR = 'art/pixel/stinker', OUT = 'assets/sprites';
-const load = (n) => readPng(`${DIR}/${n}.png`);
+const OUT = 'assets/sprites';
+const pad2 = (i) => String(i).padStart(2, '0');
 
 /** A strip of frames cut from PixelLab canvases at (x, y), w x h each. */
 function strip(frames, x, y, w, h) {
@@ -33,27 +38,40 @@ function strip(frames, x, y, w, h) {
   return out;
 }
 
-const SIDE = {
-  // key: [frames, x, y, w, h] - x, y the frame's top left in PixelLab's canvas
-  'demon-stand': [[load('side-stand')], 3, 3, 28, 36],
-  'demon-walk': [[0, 1, 2, 3].map((i) => load(`side-walk-${i}`)), 15, 14, 28, 36],
-  'demon-leap': [[load('side-leap')], 10, 10, 32, 32],
-  angel: [[0, 1, 2, 3].map((i) => load(`angel-flap-${i}`)), 9, 10, 48, 60],
-};
 const sheets = {};
-for (const [key, [frames, x, y, w, h]] of Object.entries(SIDE)) sheets[key] = { img: strip(frames, x, y, w, h), w, h };
-
-// The title strips, one shared box round every frame.
-const FRONT = { 'title-demon': ['idle', 5], 'title-demon-smile': ['smile', 9], 'title-demon-yawn': ['yawn', 13], 'title-demon-blink': ['blink', 5] };
-const fronts = Object.fromEntries(Object.entries(FRONT).map(([key, [name, n]]) =>
-  [key, [...Array(n)].map((_, i) => load(`front-${name}-${String(i).padStart(2, '0')}`))]));
-let box = [1e9, 1e9, -1, -1];
-for (const f of Object.values(fronts).flat()) {
-  const b = bbox(f, 0);
-  box = [Math.min(box[0], b[0]), Math.min(box[1], b[1]), Math.max(box[2], b[2]), Math.max(box[3], b[3])];
+const fronts = {};
+for (const c of CHARACTERS) {
+  const load = (n) => readPng(`art/pixel/${c.id}/${n}.png`);
+  const k = c.keys;
+  // [frames, x, y, w, h]: x, y the frame's top left in PixelLab's canvas
+  const side = {
+    [k.stand]: [[load('side-stand')], 3, 3, 28, 36],
+    [k.walk]: [[0, 1, 2, 3].map((i) => load(`side-walk-${i}`)), 15, 14, 28, 36],
+    [k.leap]: [[load('side-leap')], 10, 10, 32, 32],
+    [k.angel]: [[0, 1, 2, 3].map((i) => load(`angel-flap-${i}`)), 9, 10, 48, 60],
+  };
+  if (c.id !== 'stinker') side[k.ball] = [[load('ball-32')], 2, 2, 28, 28];
+  for (const [key, [frames, x, y, w, h]] of Object.entries(side)) sheets[key] = { img: strip(frames, x, y, w, h), w, h };
+  fronts[k.title] = [...Array(c.idle)].map((_, i) => load(`front-idle-${pad2(i)}`));
+  for (const [name, n] of Object.entries(c.extras)) fronts[`${k.title}-${name}`] = [...Array(n)].map((_, i) => load(`front-${name}-${pad2(i)}`));
 }
+
+// The title strips, one shared box round every frame of every climber.
+function boxOf(frames) {
+  let box = [1e9, 1e9, -1, -1];
+  for (const f of frames) {
+    const b = bbox(f, 0);
+    box = [Math.min(box[0], b[0]), Math.min(box[1], b[1]), Math.max(box[2], b[2]), Math.max(box[3], b[3])];
+  }
+  return box;
+}
+const box = boxOf(Object.values(fronts).flat());
 const [FX, FY] = [box[0] - 1, box[1] - 1], FW = box[2] - FX + 2, FH = box[3] - FY + 2;
+// Stinker's strips were first cut to a box round its own frames alone, with the origin (44, 63), the
+// middle of its body, in it: the same point in the shared box is everyone's origin.
+const sb = boxOf(Object.entries(fronts).filter(([k]) => k.startsWith('title-demon')).flatMap(([, v]) => v));
 for (const [key, frames] of Object.entries(fronts)) sheets[key] = { img: strip(frames, FX, FY, FW, FH), w: FW, h: FH };
+console.log(`title box ${FW}x${FH}, origin ${sb[0] - 1 + 44 - FX}, ${sb[1] - 1 + 63 - FY}`);
 
 for (const [key, s] of Object.entries(sheets)) writePng(`${OUT}/${key}.png`, s.img);
 
@@ -68,7 +86,7 @@ function hsl(r, g, b) {
   const h = M === r ? (g - b) / d + (g < b ? 6 : 0) : M === g ? (b - r) / d + 2 : (r - g) / d + 4;
   return [h * 60, l > 0.5 ? d / (2 - M - m) : d / (M + m), l];
 }
-// Skin: Stinker's crimson (shadowed top included) or the angel's sky blue. Horns are a duller wine.
+// Skin: the demons' crimson (shadowed top included) or the angel's sky blue. Horns are a duller wine.
 const isSkin = (r, g, b) => {
   const [h, s, l] = hsl(r, g, b);
   return l > 0.14 && ((s > 0.5 && (h > 338 || h < 20)) || (s > 0.4 && h > 185 && h < 230 && l > 0.45));
@@ -109,7 +127,7 @@ for (const [key, s] of Object.entries(sheets)) {
   heads[key] = found.map((h, i) => good(h) ? h : found.slice(0, i).reverse().concat(found.slice(i + 1)).find(good) ?? h);
 }
 heads['demon-ball'] = [head(readPng(`${OUT}/demon-ball.png`), 0, 28, 28)];
-writeFileSync('src/stinkerHeads.json', JSON.stringify(heads, null, 1) + '\n');
+writeFileSync('src/characterHeads.json', JSON.stringify(heads, null, 1) + '\n');
 
 // ---------------------------------------------------------------- head items
 const GOLD = { o: [74, 44, 8], d: [176, 120, 26], m: [242, 193, 78], l: [255, 236, 150] };

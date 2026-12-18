@@ -223,11 +223,116 @@ function diaper(w, h, [c0, c1, c2, c3], emblem = false) {
   return toImage(g);
 }
 
+// Xerxes' and Rosalee's legs items are suits and dresses (src/characterList.js), the same colours.
+P.shirt0 = '9a90b0'; P.shirt1 = 'f4f0fa';
+P.tie0 = '4a7fa8'; P.tie1 = 'a8dcf4';
+P.pink0 = 'b0406a'; P.pink1 = 'ff9ac4';
+
+/** A small gold hourglass drawn into grid g at (ex, ey), k rows each half: the Timeless mark. */
+function hourglassMark(g, ex, ey, k) {
+  for (let i = -k; i <= k; i++) {
+    const span = Math.abs(i);
+    for (let j = -span; j <= span; j++) {
+      const yy = ey + i, xx = ex + j;
+      if (g[yy]?.[xx] && g[yy][xx] !== 'out') g[yy][xx] = Math.abs(i) === k ? 'gold1' : i < 0 ? 'gold3' : 'gold2';
+    }
+  }
+}
+
+/** Shade: brightest toward the top left, darker to the right and at every edge. */
+function tone([c0, c1, c2, c3], x, y, w, h, edge, bias = 0) {
+  const d = Math.hypot((x - w * 0.3) / w, (y - h * 0.2) / h);
+  return [c0, c1, c2, c3][Math.max(0, Math.min(3, Math.round(3.1 - d * 3 - edge * 0.8 + bias)))];
+}
+
+/**
+ * Xerxes' suit, seen from the front: a jacket with sleeves to the cuffs, a white shirt and tie in
+ * the V of the lapels, and trousers below with a gap between the legs.
+ */
+function suit(w, h, cols, emblem = false) {
+  const cx = (w - 1) / 2, top = 1, hem = Math.round(h * 0.58), foot = h - 2;
+  const vDepth = Math.round(h * 0.34); // the V of the lapels
+  const inside = (x, y) => {
+    if (y < top || y > foot || x < 1 || x > w - 2) return false;
+    const dx = Math.abs(x - cx);
+    if (y <= hem) return dx <= w / 2 - 1 - (y < top + 2 ? 1 : 0); // shoulders round off a little
+    const gap = Math.max(0.6, w * 0.05 + (y - hem) * 0.04); // the trouser legs part
+    return dx >= gap && dx <= w * 0.36;
+  };
+  const sleeve = Math.max(2, Math.round(w * 0.16)); // the arms, down each side of the jacket
+  const g = grid(w, h, (x, y) => {
+    if (!inside(x, y)) return null;
+    const dx = Math.abs(x - cx);
+    const edge = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => !inside(x + a, y + b)).length;
+    if (y <= hem) {
+      if (y >= hem - 1 && dx > w / 2 - 1 - sleeve) return 'shirt1'; // the shirt cuffs below the sleeves
+      const v = (1 - (y - top) / vDepth) * w * 0.24; // the shirt shows in the V
+      if (y - top < vDepth && dx < v) {
+        if (dx <= (w > 20 ? 1 : 0.5) && y > top) return y - top < 2 ? 'tie0' : 'tie1';
+        return y === top ? 'shirt0' : 'shirt1';
+      }
+      if (y - top < vDepth && dx < v + (w > 20 ? 2 : 1)) return cols[1]; // the lapels, a shade darker
+      if (Math.abs(dx - (w / 2 - 1 - sleeve)) < 0.6) return cols[0]; // where sleeve meets body
+    }
+    return tone(cols, x, y, w, h, edge);
+  });
+  if (emblem) hourglassMark(g, Math.round(cx + w * 0.18), Math.round(h * 0.42), w > 20 ? 2 : 1);
+  return toImage(g);
+}
+
+/**
+ * Rosalee's dress, seen from the front: thin straps over the shoulders, a fitted bodice, and a long
+ * skirt flaring to a rounded hem, scattered with small pink flowers.
+ */
+function dress(w, h, cols, emblem = false) {
+  const cx = (w - 1) / 2, strapTop = 1, bodice = Math.round(h * 0.2), waist = Math.round(h * 0.4), hem = h - 2;
+  const half = (y) => {
+    if (y < bodice) return 0;
+    if (y <= waist) return w * 0.2 + (waist - y) * 0.04 * w / 10; // a touch wider at the bust
+    const t = (y - waist) / (hem - waist);
+    return w * 0.2 + t ** 0.8 * (w * 0.47 - w * 0.2);
+  };
+  const strapX = w * 0.15;
+  const inside = (x, y) => {
+    if (y < strapTop || y > hem || x < 1 || x > w - 2) return false;
+    const dx = Math.abs(x - cx);
+    if (y < bodice) return Math.abs(dx - strapX) < 0.6; // the straps
+    if (y === hem && dx > half(y) - 2) return false; // round off the hem's corners
+    return dx <= half(y);
+  };
+  const g = grid(w, h, (x, y) => {
+    if (!inside(x, y)) return null;
+    if (y < bodice) return cols[1];
+    const edge = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => !inside(x + a, y + b)).length;
+    // Folds: darker lines running down the skirt.
+    const fold = y > waist + 2 && Math.abs(((x - cx) / (half(y) / 2.5)) % 1) < 0.1 ? -0.7 : 0;
+    return tone(cols, x, y, w, h, edge, fold);
+  });
+  // Small pink flowers, scattered over the skirt.
+  const big = w > 20;
+  for (let i = 0; i < (big ? 9 : 4); i++) {
+    // An R2 sequence: evenly spread, with no rows or diagonals.
+    const t = (i * 0.7548777 + 0.5) % 1, y = Math.round(waist + 2 + ((i * 0.5698403 + 0.5) % 1) * (hem - waist - 4));
+    const x = Math.round(cx + (t * 2 - 1) * (half(y) - 2));
+    const put = (xx, yy, c) => { if (g[yy]?.[xx] && g[yy][xx] !== 'out') g[yy][xx] = c; };
+    put(x, y, big ? 'gold3' : 'pink1');
+    if (big) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) put(x + a, y + b, 'pink1');
+  }
+  if (emblem) hourglassMark(g, Math.round(cx), waist - (big ? 3 : 2), big ? 2 : 1);
+  return toImage(g);
+}
+
 const ITEMS = {
   // The legs items are diapers in their colours: gold springs, blue slows time.
   springheelShorts: [diaper(46, 34, GOLD), diaper(22, 16, GOLD)],
   hourglassShorts: [diaper(46, 34, BLUE), diaper(22, 16, BLUE)],
   timelessTrousers: [diaper(46, 34, BLUE, true), diaper(22, 16, BLUE, true)],
+  'springheelShorts-suit': [suit(32, 40, GOLD), suit(16, 20, GOLD)],
+  'hourglassShorts-suit': [suit(32, 40, BLUE), suit(16, 20, BLUE)],
+  'timelessTrousers-suit': [suit(32, 40, BLUE, true), suit(16, 20, BLUE, true)],
+  'springheelShorts-dress': [dress(34, 42, GOLD), dress(17, 21, GOLD)],
+  'hourglassShorts-dress': [dress(34, 42, BLUE), dress(17, 21, BLUE)],
+  'timelessTrousers-dress': [dress(34, 42, BLUE, true), dress(17, 21, BLUE, true)],
   gildedHalo: [halo(48, 26, 0), halo(24, 14, 0)],
   crackedHalo: [halo(48, 26, 0.27), halo(24, 14, 0.27)],
   spareHorns: [horns(30), horns(14)],

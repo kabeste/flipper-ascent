@@ -2,6 +2,7 @@
 // you, their arms. Drawn in code when there's no sprite for it.
 import { COLORS, FIELD } from './constants.js';
 import { addSprite, artFor, spec } from './art.js';
+import { CHARACTERS } from './characterList.js';
 
 const EYE = 0xffc93c;
 const COUNT = 25; // fills the bottom of the table, up to a gap beside the launch lane
@@ -17,15 +18,18 @@ const SHADES = [0xb08a96, 0x7a5c6a, 0x56404e, 0x3c2c38]; // surface row first
  * Heads fill `width` px from `x0`, `rows` deep, each with its own churn.
  */
 export function hordeSprites(scene, { x0 = FIELD.left, width = FIELD.laneWall - FIELD.left, rows = 3 } = {}) {
-  const key = artFor('horde') ?? artFor('demon-ball');
-  if (!key) return null;
-  const frames = spec(key).frames ?? 1;
+  // Every climber who never made it out is in the pile: a mix of all the characters' heads,
+  // or a `horde` sprite if there is one.
+  const own = artFor('horde');
+  const keys = own ? [own] : CHARACTERS.map((c) => artFor(c.keys.ball)).filter(Boolean);
+  if (!keys.length) return null;
   const members = [];
   const rand = (n) => { const v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); };
   for (let row = rows - 1; row >= 0; row--) {
     for (let bx = STEP / 2 + (row % 2 ? STEP / 2 : 0); bx <= width - STEP / 2 + 1; bx += STEP) {
       const n = members.length + 1;
-      const sprite = addSprite(scene, key, 0, 0, { startFrame: n % frames }).setTint(SHADES[Math.min(row, SHADES.length - 1)]);
+      const key = keys[Math.floor(rand(n + 0.75) * keys.length)];
+      const sprite = addSprite(scene, key, 0, 0, { startFrame: n % (spec(key).frames ?? 1) }).setTint(SHADES[Math.min(row, SHADES.length - 1)]);
       members.push({ sprite, x: x0 + bx, row, phase: rand(n) * 6.28, rate: 0.7 + rand(n + 0.5) * 0.6, turn: rand(n + 0.25) < 0.5 ? -1 : 1 });
     }
   }

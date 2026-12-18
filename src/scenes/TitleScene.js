@@ -4,13 +4,16 @@ import { drawUncurled } from '../demon.js';
 import { drawHorde, hordeSprites } from '../horde.js';
 import { addSprite, loadArt, present, setUpArt } from '../art.js';
 import { unlockAudio } from '../sfx.js';
-import { addBloom, FONT, gothicReady, onSpaceTap, PURPLE, STONE, STONE_HEX } from '../ui.js';
+import { addBloom, FONT, GOTHIC, gothicReady, onSpaceTap, PURPLE, STONE, STONE_HEX } from '../ui.js';
 import { goldTitle, lavaTitle } from '../titleText.js';
 import { drawKeyboard } from './KeysScene.js';
 import { ITEMS, addItemSprite, bequest, drawItem } from '../items.js';
-import { addHeadItems, diaperKey, placeHeadItem } from '../stinker.js';
+import { addHeadItems, character, outfitKey, pickNext, placeHeadItem } from '../characters.js';
 import { bestTime, formatTime, getMode, reducedEffects, setMode, setReducedEffects } from '../settings.js';
 import { Atmosphere } from '../effects.js';
+
+/** Where the climber stands in the circle: a little above its middle, to leave room for its name. */
+const DEMON_Y = 410;
 
 export class TitleScene extends Phaser.Scene {
   constructor() {
@@ -43,10 +46,8 @@ export class TitleScene extends Phaser.Scene {
     drawKeyboard(this, 655); // the controls, shown on a keyboard
     // An item cast down by the last climber to reach Heaven waits for the next one.
     const gift = bequest();
-    if (gift) {
-      const note = text(cx + 14, 852, `The next climber starts with the ${ITEMS[gift].name}`, 18, '#f2c14e');
-      if (!addItemSprite(this, gift, note.x - note.width / 2 - 18, 852, true)) drawItem(this.add.graphics(), gift, note.x - note.width / 2 - 18, 852, 11);
-    }
+    this.gift = gift;
+    if (gift) this.giftNote = text(cx + 14, 852, '', 18, '#f2c14e'); // filled in by showClimber
     const start = text(cx, gift ? 886 : 866, 'Press Space', 28, PURPLE);
     this.tweens.add({ targets: start, alpha: 0.35, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.addModeToggle(cx, gift ? 926 : 914);
@@ -55,15 +56,17 @@ export class TitleScene extends Phaser.Scene {
     this.atmosphere = new Atmosphere(this);
     this.atmosphere.setHeat(1);
     this.gfx = this.add.graphics();
-    // Stinker in the circle: its sprite if there is one, else the code drawing in update(). It wears
-    // the item waiting for the next climber: a legs item colours the diaper, a head item sits on its head.
+    // The picked climber in the circle: its sprite if there is one, else the code drawing in update().
+    // It wears the item waiting for the next climber: a legs item colours its outfit, a head item sits
+    // on its head. Its name is under it; the arrows either side pick another.
     this.outfit = { legs: gift && ITEMS[gift].slot === 'legs' ? gift : null, head: gift && ITEMS[gift].slot === 'head' ? gift : null };
-    if (present.has('title-demon')) {
-      this.headItems = addHeadItems(this, true); // spare horns go behind Stinker
-      this.demon = addSprite(this, diaperKey('title-demon', this.outfit.legs), cx, 420);
-      for (const halo of [this.headItems.gildedHalo, this.headItems.crackedHalo]) if (halo) this.children.bringToTop(halo);
-      this.fidgetLater();
-    } else this.demon = null;
+    this.headItems = addHeadItems(this, true); // spare horns go behind the climber
+    this.demon = addSprite(this, character().keys.title, cx, DEMON_Y).setVisible(false);
+    for (const halo of [this.headItems.gildedHalo, this.headItems.crackedHalo]) if (halo) this.children.bringToTop(halo);
+    this.climberName = this.add.container(cx, 420); // the name, bent along the inside of the circle
+    gothicReady().then(() => { if (this.sys.isActive()) this.curveName(); });
+    this.addPicker(cx);
+    this.showClimber();
     this.horde = hordeSprites(this, { x0: 0, width: VIEW_W, rows: 4 });
     this.input.keyboard.on('keydown', unlockAudio);
     onSpaceTap(this, () => this.scene.start('Game'));
@@ -110,14 +113,72 @@ export class TitleScene extends Phaser.Scene {
     draw();
   }
 
-  /** Every few seconds Stinker smiles wide, yawns or blinks, then goes back to idling. */
+  /**
+   * Writes the picked climber's name along the bottom of the circle, each letter upright to the
+   * curve, so it follows the ring instead of cutting across it.
+   */
+  curveName() {
+    const R = 80; // from the circle's middle to the letters' middles, just inside its 96 px ring
+    this.climberName.removeAll(true);
+    const letters = [...character().name].map((ch) => this.add.text(0, 0, ch, { fontFamily: GOTHIC, fontSize: '24px', color: '#f2c14e' }).setOrigin(0.5));
+    const gap = 1;
+    const total = letters.reduce((sum, t) => sum + t.width, 0) + gap * (letters.length - 1);
+    let along = -total / 2; // arc length from the bottom of the circle, left of it negative
+    for (const t of letters) {
+      const a = Math.PI / 2 - (along + t.width / 2) / R; // left to right along the bottom runs clockwise
+      t.setPosition(Math.cos(a) * R, Math.sin(a) * R).setRotation(a - Math.PI / 2);
+      along += t.width + gap;
+      this.climberName.add(t);
+    }
+  }
+
+  /** Small gold triangles just outside the circle, left and right: a click picks the next climber. */
+  addPicker(cx) {
+    for (const step of [-1, 1]) {
+      const x = cx + step * 124;
+      const pts = step > 0 ? [0, 0, 0, 24, 16, 12] : [16, 0, 16, 24, 0, 12]; // pointing away from the circle
+      const arrow = this.add.triangle(x, DEMON_Y + 10, ...pts, COLORS.platform);
+      arrow.setInteractive(new Phaser.Geom.Rectangle(-12, -10, 40, 44), Phaser.Geom.Rectangle.Contains); // bigger than the arrow, easy to hit
+      arrow.input.cursor = 'pointer';
+      arrow.on('pointerover', () => arrow.setFillStyle(0xfff0b0));
+      arrow.on('pointerout', () => arrow.setFillStyle(COLORS.platform));
+      arrow.on('pointerdown', () => { pickNext(step); this.showClimber(); });
+    }
+  }
+
+  /** Shows the picked climber: its sprite, idling, its name, and the cast-down item as it would wear it. */
+  showClimber() {
+    const c = character();
+    this.curveName();
+    if (this.gift) {
+      this.giftIcon?.destroy();
+      const note = this.giftNote.setText(`The next climber starts with the ${ITEMS[this.gift].name}`);
+      const x = note.x - note.width / 2 - 18;
+      this.giftIcon = addItemSprite(this, this.gift, x, 852, true);
+      if (!this.giftIcon) {
+        this.giftIcon = this.add.graphics();
+        drawItem(this.giftIcon, this.gift, x, 852, 11);
+      }
+    }
+    this.fidget?.remove();
+    this.demon.off(Phaser.Animations.Events.ANIMATION_COMPLETE);
+    if (!present.has(c.keys.title)) {
+      this.demon.setVisible(false);
+      return;
+    }
+    this.demon.setVisible(true).play(outfitKey(c.keys.title, this.outfit.legs));
+    this.fidgetLater();
+  }
+
+  /** Every few seconds the climber does one of its extras (a smile, a yawn, a blink...), then idles again. */
   fidgetLater() {
-    const extras = ['smile', 'yawn', 'blink'].map((e) => `title-demon-${e}`).filter((k) => present.has(k));
+    const c = character();
+    const extras = Object.keys(c.extras).map((e) => `${c.keys.title}-${e}`).filter((k) => present.has(k));
     if (!extras.length) return;
-    this.time.delayedCall(Phaser.Math.Between(3000, 6000), () => {
-      this.demon.play(diaperKey(Phaser.Utils.Array.GetRandom(extras), this.outfit.legs));
+    this.fidget = this.time.delayedCall(Phaser.Math.Between(3000, 6000), () => {
+      this.demon.play(outfitKey(Phaser.Utils.Array.GetRandom(extras), this.outfit.legs));
       this.demon.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
-        this.demon.play(diaperKey('title-demon', this.outfit.legs));
+        this.demon.play(outfitKey(c.keys.title, this.outfit.legs));
         this.fidgetLater();
       });
     });
@@ -129,8 +190,8 @@ export class TitleScene extends Phaser.Scene {
     const g = this.gfx;
     g.clear();
     const bob = Math.sin(now * 1.6) * 1.5;
-    if (this.demon) {
-      this.demon.y = 420 + Math.round(bob); // whole pixels, so the art stays crisp
+    if (this.demon.visible) {
+      this.demon.y = DEMON_Y + Math.round(bob); // whole pixels, so the art stays crisp
       placeHeadItem(this.headItems, this.outfit.head, this.demon);
     } else {
       g.save();

@@ -1,6 +1,8 @@
 // Things the demon can wear. Two slots, head and legs; buying for a full slot replaces what's there.
-// Placeholder names and looks: easy to change here.
+// Placeholder names and looks: easy to change here. Legs items are what the picked climber wears
+// (src/characterList.js): the Springheel Diaper on Stinker is the Springheel Suit on Xerxes.
 import { addSprite, artFor } from './art.js';
+import { character } from './characters.js';
 import { HORN_COLORS, hornPair } from './hornArt.js';
 export const ITEMS = {
   crackedHalo: {
@@ -16,15 +18,15 @@ export const ITEMS = {
     text: 'The horde takes these instead of a life.',
   },
   springheelShorts: {
-    name: 'Springheel Diaper', slot: 'legs', cost: 1, power: 'doubleJump',
+    get name() { return `Springheel ${character().outfit}`; }, slot: 'legs', cost: 1, power: 'doubleJump',
     text: 'Two air-jumps before you need a flipper or bumper again.',
   },
   hourglassShorts: {
-    name: 'Hourglass Diaper', slot: 'legs', cost: 1, power: 'slow',
+    get name() { return `Hourglass ${character().outfit}`; }, slot: 'legs', cost: 1, power: 'slow',
     text: 'Press Enter to slow time once. Then it crumbles.',
   },
   timelessTrousers: {
-    name: 'Timeless Diaper', slot: 'legs', cost: 3, power: 'slow', recharges: true,
+    get name() { return `Timeless ${character().outfit}`; }, slot: 'legs', cost: 3, power: 'slow', recharges: true,
     text: 'Press Enter to slow time, once on every table you enter.',
   },
 };
@@ -101,11 +103,13 @@ function drawPixels(g, { rows, colors }, x, y, px, alpha) {
 }
 
 /**
- * An item's sprite, if it has art: `item-<id>.png` for the shop cards, `item-<id>-small.png` for the
+ * An item's sprite, if it has art: `item-<id>.png` for the shop cards (legs items: `item-<id>-suit.png` and
+ * so on, as the picked climber wears them), `item-<id>-small.png` for the
  * HUD's slots and the title screen. Null without art, so the caller can draw it in code instead.
  */
 export function addItemSprite(scene, id, x, y, small, alpha = 1) {
-  const key = artFor(`item-${id}${small ? '-small' : ''}`);
+  const icon = ITEMS[id].slot === 'legs' ? character().icon : ''; // a diaper, suit or dress
+  const key = artFor(`item-${id}${icon}${small ? '-small' : ''}`);
   return key ? addSprite(scene, key, x, y).setAlpha(alpha) : null;
 }
 

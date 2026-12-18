@@ -36,9 +36,11 @@ drawing comes back. The full list, with exact sizes, is `ART` in `src/art.js`.
 | `demon-walk` | 28 × 36 | 4, 10 fps, loops | 16, 9 | Walking right along a platform, in its diaper. Feet on row 34: the game holds a standing demon's position 26 px above the floor. |
 | `demon-stand` | 28 × 36 | 1 | 16, 9 | Standing, facing right, lined up with `demon-walk`. |
 | `angel` | 48 × 60 | 4, 9 fps, loops | 33, 24 | The redeemed demon: light blue, big white wings, halo and diaper, flapping. Origin lined up with `demon-stand`'s so the head doesn't jump. |
-| `title-demon` | 87 × 125 | 5, 6 fps, loops | 44, 63 (middle of the body) | Stinker in the title screen's gold circle: big, facing you, small mouth, breathing, in its diaper. The game bobs it gently. |
-| `title-demon-smile`, `-yawn`, `-blink` | 87 × 125 | 9, 13 and 5; once | 44, 63 | Every few seconds between idle loops, one at random: a wide smile, a big yawn, a blink. Lined up with `title-demon`, each starts and ends on its pose. Without them, Stinker only idles. |
-| `stinker-gildedHalo`, `stinker-crackedHalo`, `stinker-spareHorns` | 17 × 7, 17 × 7, 19 × 9 | 1 | bottom middle | The head item Stinker wears, set on its head in every frame (and on the ball, turning with it). `-big` versions (49 × 15, 49 × 15, 70 × 27) for the title screen. Halos float over the horns; spare horns stand behind the head. |
+| `title-demon` | 108 × 133 | 5, 6 fps, loops | 53, 64 (middle of the body) | Stinker in the title screen's gold circle: big, facing you, small mouth, breathing, in its diaper. The game bobs it gently. |
+| `title-demon-smile`, `-yawn`, `-blink` | 108 × 133 | 9, 13 and 5; once | 53, 64 | Every few seconds between idle loops, one at random: a wide smile, a big yawn, a blink. Lined up with `title-demon`, each starts and ends on its pose. Without them, Stinker only idles. |
+| `stinker-gildedHalo`, `stinker-crackedHalo`, `stinker-spareHorns` | 17 × 7, 17 × 7, 19 × 9 | 1 | bottom middle | The head item a climber wears, set on its head in every frame (and on the ball, turning with it). `-big` versions (49 × 15, 49 × 15, 70 × 27) for the title screen. Halos float over the horns; spare horns stand behind the head. |
+| `xerxes-*`, `rosalee-*` | as Stinker's | as Stinker's | as Stinker's | The other climbers (`src/characterList.js`): `-ball`, `-leap`, `-walk`, `-stand`, `-angel` like `demon-ball` and so on, `-title` and its extras (`-title-cuffs`, `-tie`, `-blink`; `-title-smooth`, `-smile`, `-blink`) like `title-demon`. Their entries are made from Stinker's in `src/art.js`, so they must keep its sizes and anchors. |
+| `item-<legs id>-suit`, `-dress` (and `-small`) | 32 × 40 and 16 × 20; 34 × 42 and 17 × 21 | 1 | middle | The legs items as Xerxes' suits and Rosalee's dresses, for the shop, HUD and title. |
 | `horde` | 28 × 28 | any, loops | middle | One head in the horde's pile, curled up like the demon. Without it, the pile uses `demon-ball`. Heads sit 20 px apart in rows 12 px apart (3 rows in play, 4 on the title screen), darkened with depth, each bobbing, swaying and turning on its own. The grabbing arms are still drawn in code. |
 | `wall` | 32 × 20 | 1 | middle | A stretch of wall, lying flat: its length runs left to right and repeats seamlessly. Tiled along every wall, turned to its angle and centred on it, so it stands as a pillar on the side walls and bends into an arch rib round the curved top corner. Symmetric top to bottom. |
 | `wall-joint` | 28 × 28 | 1 | middle | A carved stone boss, drawn where walls meet at an angle and where a wall ends. Seen from the front, symmetric. |
@@ -72,15 +74,22 @@ that thing now.
 - `title-demon.png`, `title-demon-smile.png`, `-yawn.png`, `-blink.png`: Stinker facing you for the
   title screen, a PixelLab (create_image_pro) still with the purple diaper part of the body, and four
   PixMiniMax animations of it (idle, smile, yawn, blink; the three extras pinned to end on the still).
-  Cut to one box by `art/pixel/stinker.mjs` from `art/pixel/stinker/front*.png`.
-- The diaper is purple in the art. The game recolours it at load for the legs item worn (`DIAPER_HUES`
-  in `src/art.js`): gold for the Springheel Diaper, the hourglass blue for the Hourglass and Timeless
-  Diaper. Only purple of the diaper's hue and strength changes; horns and the angel's blue don't.
-  Any sprite whose entry says `diaper: true` gets the two copies.
-- The head items (`stinker-*.png`) are drawn in code by `art/pixel/stinker.mjs` (the spare horns are
+  Xerxes' and Rosalee's title strips are the same, from PixelLab edits of Stinker's still (Pro Flash
+  edit) animated with PixMiniMax. `art/pixel/characters.mjs` cuts every climber's title strips to
+  one shared box from `art/pixel/<id>/front*.png`.
+- `xerxes-*.png`, `rosalee-*.png`: the other climbers, built by `art/pixel/characters.mjs` from
+  `art/pixel/xerxes/` and `art/pixel/rosalee/`: states "Xerxes", "Rosalee", "Angel Xerxes" and
+  "Angel Rosalee" of the same PixelLab character, the same animations as Stinker's, and the ball and
+  leap as Pro Flash edits of Stinker's (the ball padded to 32 px, which the edit needs, and cut back).
+- The outfit (diaper, tux, dress) is purple in the art. The game recolours it at load for the legs
+  item worn (`OUTFIT_HUES` in `src/art.js`): gold for the Springheel item, the hourglass blue for the
+  Hourglass and Timeless ones. Only purple of the outfit's hue and strength changes; horns, pink
+  flowers and the angel's blue don't. Dark purples are lifted a little so Xerxes' gold doesn't go
+  olive. Any sprite whose entry says `outfit: true` gets the two copies.
+- The head items (`stinker-*.png`, shared by every climber) are drawn in code by `art/pixel/characters.mjs` (the spare horns are
   the HUD's horn glyph from `src/hornArt.js`). The same script finds the head in every frame of every
-  Stinker sprite and writes `src/stinkerHeads.json`, which `src/stinker.js` uses to place them. Rerun it
-  after changing any Stinker sprite.
+  climber's sprite and writes `src/characterHeads.json`, which `src/characters.js` uses to place them.
+  Rerun it after changing any climber's sprite.
 - `plunger.png`, `plunger-rod.png`, `plunger-coil.png`, `plunger-base.png`: a gold plunger on a gold rod
   with a coiled steel spring and a gold mount (drawn by `art/pixel/plunger.mjs`).
 - `crystal.png`: a pale blue diamond in four facets with white mist swirling inside, 8 frames
@@ -101,7 +110,9 @@ that thing now.
 - `item-<id>.png` and `item-<id>-small.png` for all six items, drawn by `art/pixel/items.mjs`:
   the legs items as diapers seen from the front, like the one Stinker wears: Springheel Diaper gold,
   Hourglass Diaper the hourglass blue, Timeless Diaper the same blue with a small gold hourglass on
-  the front; the Gilded Halo
+  the front; for Xerxes and Rosalee the same three as front-facing suits (jacket, white shirt and tie,
+  trousers) and dresses (straps, flared skirt, little pink flowers), `item-<id>-suit.png` and
+  `item-<id>-dress.png`; the Gilded Halo
   (a whole gold halo with glints of light), the Cracked Halo (about a third broken away, with
   snapped ends and a fallen shard) and the Spare Horns (the demon's horns from `src/hornArt.js`,
   backlit by a see-through amber glow).
@@ -128,7 +139,7 @@ that thing now.
   40"). The ball is its front view's head, cut out. The rest wear a big puffy diaper drawn as part of
   the body: the "Diaper big" state's rotation (stand) and walking-4-frames animation (walk), the
   "Angel diaper" state's PixMiniMax flap (angel), and the old leap frame with the diaper put on by
-  PixelLab's image edit (leap). `art/pixel/stinker.mjs` cuts them from `art/pixel/stinker/side-*` and
+  PixelLab's image edit (leap). `art/pixel/characters.mjs` cuts them from `art/pixel/stinker/side-*` and
   `angel-flap-*` at the same places as before, so heads and feet stay where the game expects.
 
 ## Not on the list yet

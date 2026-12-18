@@ -1,30 +1,54 @@
-// Dressing Stinker: the diaper's colour comes from the legs item worn, and the head item (a halo or
-// spare horns) is a small sprite set on the head in every frame. Where the head is in each frame was
-// found when the art was built (art/pixel/stinker.mjs) and is kept in stinkerHeads.json.
+// The climbers: which one is picked, what its legs items are called, and dressing it. The outfit's
+// colour (diaper, suit or dress) comes from the legs item worn, and the head item (a halo or spare
+// horns) is a small sprite set on the head in every frame. Where the head is in each frame was found
+// when the art was built (art/pixel/characters.mjs) and is kept in characterHeads.json.
 import { addSprite, present } from './art.js';
-import HEADS from './stinkerHeads.json';
+import { CHARACTERS } from './characterList.js';
+import HEADS from './characterHeads.json';
 
-/** Diaper colour by legs item: Springheel gold, the hourglass blues for slowing time. Purple is none. */
-const DIAPER = { springheelShorts: 'gold', hourglassShorts: 'blue', timelessTrousers: 'blue' };
+export { CHARACTERS };
 
-/** The sheet to use for `key` in the diaper the legs item `legs` gives (an item id, or null). */
-export function diaperKey(key, legs) {
-  const colour = DIAPER[legs];
+const PICKED = 'flipper-ascent.character';
+let picked = CHARACTERS[0].id;
+try {
+  const id = localStorage.getItem(PICKED);
+  if (CHARACTERS.some((c) => c.id === id)) picked = id;
+} catch { /* keep the default */ }
+
+/** The climber picked on the title screen, remembered between visits. */
+export const character = () => CHARACTERS.find((c) => c.id === picked);
+
+/** Picks the climber `step` places on from the current one, wrapping round. */
+export function pickNext(step) {
+  const i = CHARACTERS.findIndex((c) => c.id === picked);
+  picked = CHARACTERS[(i + step + CHARACTERS.length) % CHARACTERS.length].id;
+  try { localStorage.setItem(PICKED, picked); } catch { /* keep it in memory only */ }
+  return character();
+}
+
+/** Outfit colour by legs item: Springheel gold, the hourglass blues for slowing time. Purple is none. */
+const COLOUR = { springheelShorts: 'gold', hourglassShorts: 'blue', timelessTrousers: 'blue' };
+
+/** The sheet to use for `key` in the outfit colour the legs item `legs` gives (an item id, or null). */
+export function outfitKey(key, legs) {
+  const colour = COLOUR[legs];
   return colour && present.has(`${key}~${colour}`) ? `${key}~${colour}` : key;
 }
 
-/** Shows `key` in the right diaper on `sprite`, keeping its place in the animation. */
+/** Shows `key` in the right outfit colour on `sprite`, keeping its place in the animation. */
 export function dressSprite(sprite, key, legs) {
-  const want = diaperKey(key, legs);
+  const want = outfitKey(key, legs);
   if (sprite.texture.key === want) return;
   const frame = Number(sprite.frame.name) || 0;
   if (sprite.scene.anims.exists(want)) sprite.play({ key: want, startFrame: frame });
   else sprite.setTexture(want, frame);
 }
 
+const ANGELS = new Set(CHARACTERS.map((c) => c.keys.angel));
+
 /**
  * The sprites for a head item, hidden: halos float in front of the head, spare horns stand behind it.
- * `big` for the title screen's Stinker. Add them to the same parent as Stinker's sprite.
+ * `big` for the title screen's climber. Add them to the same parent as the climber's sprite.
  */
 export function addHeadItems(scene, big) {
   const make = (id) => {
@@ -45,7 +69,7 @@ export function placeHeadItem(items, id, sprite) {
   const key = sprite.texture.key.split('~')[0].split('@')[0];
   const heads = HEADS[key];
   const isHalo = id !== 'spareHorns';
-  if (!sprite.visible || !heads || (isHalo && key === 'angel')) {
+  if (!sprite.visible || !heads || (isHalo && ANGELS.has(key))) {
     item.setVisible(false);
     return;
   }

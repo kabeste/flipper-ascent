@@ -21,6 +21,10 @@ Climb 7 stacked tables: **The Inferno → 2 generated → Mortal Realm → 2 gen
 - **Generated tables:** a new set every run, built from a seed. Side and centre drains, an exit platform on the left or right, up to 3 bumpers and sometimes one bank of 4 drop targets; about 1 in 20 has no obstacles. The two above Mortal Realm also have its swinging door across the exit, to be knocked open. Everything keeps at least 2 ball widths from everything else. Only seeds the simulated players found fair ship (`tools/vet.js` writes `src/seeds.js`, easiest first): 20–45% of bot balls escape the two below Mortal Realm, 10–20% the two above it. Each run takes its two tables per stretch from the easier half of the list in Easy, the harder half in Hard, and puts the easier one first.
 - **Difficulty:** one early run was beaten first try, but playtesters mostly found it hard, so there are two modes (below), defaulting to Easy.
 
+## Climbers
+
+Three to pick from on the title screen: **Stinker** (the default, in a diaper), **Xerxes** (a mature, refined demon with a pointy goatee, in a purple tux with a white shirt and light blue tie) and **Rosalee** (a long purple spaghetti-strap dress with small pink flowers, bare shoulders, a big pink flower tied to one horn). All the same chibi demon species; the choice is only how it looks, nothing in play changes. The picked one stands front-facing in the title circle with its name in gold under it; small gold arrows just outside the circle cycle through them (wrapping round). Left and right arrow keys already choose the mode there, so the picker is click only. Remembered between visits. Each idles and now and then does one of its extras: Stinker smiles wide, yawns or blinks; Xerxes straightens his cuffs, adjusts his tie or blinks; Rosalee smooths her dress, flashes a big warm smile or blinks. In play each has its own ball (just the head: Xerxes' goatee, Rosalee's horn flower), walk, stand, leap and angel; the horde stays as it is. Their legs items are what they wear: diapers for Stinker, suits for Xerxes, dresses for Rosalee (below).
+
 ## Modes
 
 Chosen at the bottom of the title screen (click, or ← / →), remembered between visits. Easy is the default.
@@ -88,12 +92,14 @@ Finish one before starting the next. The game must be shippable after each.
 | Cracked Halo | Head | 1 | Saves one drain, then shatters |
 | Gilded Halo | Head | 3 | Saves one drain on every table you enter, even after a fall |
 | Spare Horns | Head | 2 | The horde takes these instead of a life |
-| Springheel Diaper | Legs | 1 | Two air-jumps between touches |
-| Hourglass Diaper | Legs | 1 | Enter slows time for 3 s, once |
-| Timeless Diaper | Legs | 3 | Enter slows time for 3 s, once on every table you enter |
+| Springheel Diaper / Suit / Dress | Legs | 1 | Two air-jumps between touches |
+| Hourglass Diaper / Suit / Dress | Legs | 1 | Enter slows time for 3 s, once |
+| Timeless Diaper / Suit / Dress | Legs | 3 | Enter slows time for 3 s, once on every table you enter |
+
+- Legs items are named and drawn for the climber: a diaper for Stinker, a suit for Xerxes, a dress for Rosalee, in the shop, the HUD, the replace-item reminder and the title's cast-down note. Same items underneath: one cast down by Xerxes reaches Rosalee as the dress.
 
 - A saved drain pops you back up where you entered that table (back into the launcher in the Inferno).
-- **Worn items show on Stinker.** Its diaper is purple when no legs item is worn, gold with the Springheel Diaper and the hourglass blue with the Hourglass or Timeless Diaper. A head item sits on its head: the Cracked Halo (about a third broken away), the Gilded Halo, or Spare Horns (a second pair). The title screen's Stinker wears the item cast down for the next climber.
+- **Worn items show on the climber.** Its diaper, suit or dress is purple when no legs item is worn, gold with the Springheel item and the hourglass blue with the Hourglass or Timeless one. A head item sits on its head: the Cracked Halo (about a third broken away), the Gilded Halo, or Spare Horns (a second pair). The title screen's climber wears the item cast down for the next climber.
 - **The Brink of Heaven:** after the Firmament, if you have crystals left, a last shop offers one item at each price (1, 2 and 3). Cast one down into the Inferno and the next climber starts wearing it; the title screen says which. It's kept in the browser until the next run takes it. With no crystals left, the win screen shows instead. Either way the run ends on the title screen.
 
 ## Out of scope

@@ -9,7 +9,7 @@ import { goldTitle, steelTitle } from '../titleText.js';
 import { drawKeyboard } from './KeysScene.js';
 import { ITEMS, addItemSprite, bequest, drawItem } from '../items.js';
 import { addHeadItems, character, outfitKey, pickNext, placeHeadItem } from '../characters.js';
-import { bestTime, formatTime, getMode, reducedEffects, setMode, setReducedEffects } from '../settings.js';
+import { ascensionCount, bestTime, formatTime, getMode, reducedEffects, setMode, setReducedEffects } from '../settings.js';
 import { Atmosphere } from '../effects.js';
 import { drawTouchGuide } from '../touchGuide.js';
 import { isTouch, onTouchChange } from '../touch.js';
@@ -73,6 +73,7 @@ export class TitleScene extends Phaser.Scene {
     };
     this.addModeToggle(cx, gift ? 926 : 914);
     this.addEffectsToggle();
+    this.addAscensions();
 
     this.atmosphere = new Atmosphere(this);
     this.atmosphere.setHeat(1);
@@ -128,6 +129,15 @@ export class TitleScene extends Phaser.Scene {
     this.input.keyboard.on('keydown-LEFT', () => choose('easy'));
     this.input.keyboard.on('keydown-RIGHT', () => choose('hard'));
     draw();
+  }
+
+  /** Top left, once anyone has reached Heaven: the picked climber's angel, flapping, and how many times. */
+  addAscensions() {
+    const n = ascensionCount();
+    if (n < 1) return;
+    const x = 50, y = 38; // the angel's origin is its head, 33 px in from the left and 24 down
+    this.ascensionAngel = present.has(character().keys.angel) ? addSprite(this, character().keys.angel, x, y) : null;
+    this.add.text(x + 20, y + 8, `× ${n}`, { fontFamily: FONT, fontSize: '22px', color: '#f2c14e' }).setOrigin(0, 0.5);
   }
 
   /** Reduce effects, top right: a box to tick, by click or the F key. Remembered. */
@@ -189,6 +199,11 @@ export class TitleScene extends Phaser.Scene {
     const c = character();
     this.curveName();
     this.showBest();
+    const angel = this.ascensionAngel;
+    if (angel && present.has(c.keys.angel) && angel.texture.key !== c.keys.angel) {
+      angel.setTexture(c.keys.angel, 0);
+      if (this.anims.exists(c.keys.angel)) angel.play(c.keys.angel);
+    }
     if (this.gift) {
       this.giftIcon?.destroy();
       const note = this.giftNote.setText(`The next climber starts with the ${ITEMS[this.gift].name}`);

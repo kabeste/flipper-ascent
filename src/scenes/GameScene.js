@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { VIEW_W, VIEW_H, HUD_H, TABLE_H, TABLE_GAP, FIELD, PHYS, COLORS } from '../constants.js';
 import { Sim } from '../sim.js';
 import { buildRun } from '../run.js';
-import { formatTime, getMode, recordTime, reducedEffects } from '../settings.js';
+import { formatTime, getMode, recordAscension, recordTime, reducedEffects } from '../settings.js';
 import { Atmosphere, Sparks } from '../effects.js';
 import { TableView, PLUNGER_TRAVEL, EXIT_PAD, drawCrystal } from '../tableView.js';
 import { drawAngel, drawCurled, drawUncurled } from '../demon.js';
@@ -500,6 +500,7 @@ export class GameScene extends Phaser.Scene {
     // The clock stops at the gate.
     this.timing = false;
     this.newBest = recordTime(this.mode, character().id, this.elapsed);
+    recordAscension();
     const p = this.table.platform;
     const floor = p.y - p.r;
     const a = this.actor = { x: this.sim.ball.x, y: floor - PHYS.ballR, pose: 'curled', dir: 1, glow: 0 };

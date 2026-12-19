@@ -60,3 +60,17 @@ export function formatTime(seconds) {
   const s = Math.floor(seconds);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
+
+// How many times any climber has reached Heaven, on either difficulty, kept as flipper-ascent.ascensions.
+const ASCENSIONS = 'flipper-ascent.ascensions';
+let ascensions = 0;
+try { ascensions = Math.max(0, parseInt(localStorage.getItem(ASCENSIONS), 10) || 0); } catch { /* start from none */ }
+
+/** Ascensions so far. */
+export const ascensionCount = () => ascensions;
+
+/** Count one more ascension. */
+export function recordAscension() {
+  ascensions += 1;
+  try { localStorage.setItem(ASCENSIONS, String(ascensions)); } catch { /* keep it in memory only */ }
+}
